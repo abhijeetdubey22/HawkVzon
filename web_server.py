@@ -236,7 +236,7 @@ class VisionWorker:
         self.camera_name = "Camera 0"
         self.camera_mode = "Classroom (Indoor / Standard)"
         self.zoom = 1.0
-        self.lock = threading.Lock()
+        self.lock = threading.RLock()
         self.ai_lock = threading.Lock()
         self.latest_raw_frame = None
         self.cached_faces = []
@@ -307,62 +307,70 @@ class VisionWorker:
                 except Exception:
                     pass
                 self.cap = None
-            try:
-                if isinstance(self.source, int) and os.name == "nt":
-                    # Try DSHOW, MSMF, and default backend sequentially to find working video stream
-                    backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, None]
-                    opened = False
-                    for b in backends:
-                        try:
-                            cap_test = cv2.VideoCapture(self.source, b) if b is not None else cv2.VideoCapture(self.source)
-                            if cap_test is not None and cap_test.isOpened():
-                                ret_test, f_test = cap_test.read()
-                                if ret_test and f_test is not None and f_test.size > 0:
-                                    self.cap = cap_test
-                                    opened = True
-                                    break
-                                else:
-                                    # Fallback device if opened
-                                    self.cap = cap_test
-                                    opened = True
-                        except Exception:
-                            continue
-                    if not opened:
-                        self.cap = cv2.VideoCapture(self.source)
-                elif isinstance(self.source, str) and (self.source.startswith("rtsp") or self.source.startswith("http")):
-                    os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|buffer_size;512000|max_delay;200000|stimeout;2000000"
-                    self.cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG)
-                    if not self.cap.isOpened():
-                        self.cap = cv2.VideoCapture(self.source)
-                else:
-                    self.cap = cv2.VideoCapture(self.source)
 
-                if self.cap is not None and self.cap.isOpened():
-                    self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
-                    # Try setting 1280x720, check if frame still reads
-                    self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 1280)
-                    self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
-                    ret_chk, f_chk = self.cap.read()
-                    if not ret_chk or f_chk is None:
-                        if isinstance(self.source, str):
-                            print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' returned no frames. Switching to local Webcam 0...")
+            attempts = 0
+            while attempts < 2:
+                attempts += 1
+                try:
+                    if isinstance(self.source, int):
+                        backends = [cv2.CAP_DSHOW, cv2.CAP_MSMF, None] if os.name == "nt" else [None]
+                        for b in backends:
+                            try:
+                                cap_test = cv2.VideoCapture(self.source, b) if b is not None else cv2.VideoCapture(self.source)
+                                if cap_test is not None and cap_test.isOpened():
+                                    ret_test, f_test = cap_test.read()
+                                    if ret_test and f_test is not None and f_test.size > 0:
+                                        self.cap = cap_test
+                                        break
+                                    else:
+                                        try:
+                                            cap_test.release()
+                                        except Exception:
+                                            pass
+                            except Exception:
+                                continue
+                        if self.cap is None:
+                            self.cap = cv2.VideoCapture(self.source)
+                    elif isinstance(self.source, str) and (self.source.startswith("rtsp") or self.source.startswith("http")):
+                        os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|buffer_size;512000|max_delay;200000|stimeout;2000000"
+                        self.cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG)
+                        if not self.cap.isOpened():
+                            self.cap = cv2.VideoCapture(self.source)
+                    else:
+                        self.cap = cv2.VideoCapture(self.source)
+
+                    if self.cap is not None and self.cap.isOpened():
+                        self.cap.set(cv2.CAP_PROP_BUFFERSIZE, 1)
+                        ret_chk, f_chk = self.cap.read()
+                        if ret_chk and f_chk is not None and f_chk.size > 0:
+                            return True
+                        else:
+                            if isinstance(self.source, str):
+                                print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' returned no frames. Switching to local Webcam 0...")
+                                try:
+                                    self.cap.release()
+                                except Exception:
+                                    pass
+                                self.cap = None
+                                self.source = 0
+                                self.camera_name = "Webcam 0 (Primary)"
+                                self.camera_id = "6889909d"
+                                continue
+                            return True
+                    else:
+                        if self.source != 0:
+                            print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' unreachable. Switching to local Webcam 0...")
                             self.source = 0
                             self.camera_name = "Webcam 0 (Primary)"
                             self.camera_id = "6889909d"
-                            return self._open_camera()
-                        # Reset to default native camera resolution (640x480)
-                        self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
-                        self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
-                    return True
-                else:
+                            continue
+                except Exception as e:
+                    print(f"[Camera Open Error] {e}")
                     if self.source != 0:
-                        print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' unreachable. Switching to local Webcam 0...")
                         self.source = 0
                         self.camera_name = "Webcam 0 (Primary)"
                         self.camera_id = "6889909d"
-                        return self._open_camera()
-            except Exception as e:
-                print(f"[Camera Open Error] {e}")
+                        continue
             return False
 
     def switch_camera(self, camera_id):
@@ -437,34 +445,47 @@ class VisionWorker:
 
     def _capture_loop(self):
         """Dedicated high-speed frame grabber. Clears hardware buffers to ensure zero video lag."""
-        self._open_camera()
+        try:
+            self._open_camera()
+        except Exception as e:
+            print(f"[Capture Start Error] {e}")
+
         consecutive_failures = 0
 
         while self.running:
-            if self.cap is None or not self.cap.isOpened():
-                time.sleep(0.5)
-                self._open_camera()
-                continue
+            try:
+                if self.cap is None or not self.cap.isOpened():
+                    time.sleep(0.5)
+                    self._open_camera()
+                    continue
 
-            ret, frame = self.cap.read()
-            if not ret or frame is None:
-                consecutive_failures += 1
-                if consecutive_failures >= 30:
-                    with self.lock:
-                        if self.cap:
-                            try:
-                                self.cap.release()
-                            except Exception:
-                                pass
-                        self.cap = None
-                    consecutive_failures = 0
-                time.sleep(0.01)
-                continue
+                ret, frame = self.cap.read()
+                if not ret or frame is None:
+                    consecutive_failures += 1
+                    if consecutive_failures >= 15:
+                        with self.lock:
+                            if self.cap:
+                                try:
+                                    self.cap.release()
+                                except Exception:
+                                    pass
+                            self.cap = None
+                        if isinstance(self.source, str):
+                            print(f"  [CAMERA AUTOSWITCH] Stream disconnected. Switching to Webcam 0...")
+                            self.source = 0
+                            self.camera_name = "Webcam 0 (Primary)"
+                            self.camera_id = "6889909d"
+                            self._open_camera()
+                        consecutive_failures = 0
+                    time.sleep(0.01)
+                    continue
 
-            consecutive_failures = 0
-            with self.lock:
-                self.latest_raw_frame = frame
-            time.sleep(0.003)
+                consecutive_failures = 0
+                with self.lock:
+                    self.latest_raw_frame = frame
+                time.sleep(0.003)
+            except Exception:
+                time.sleep(0.05)
 
     def _ai_worker_loop(self):
         """Asynchronous background AI inference worker. Runs face detection & emotion classification without blocking video."""
@@ -2677,12 +2698,18 @@ def run_server(port=5000):
     except KeyboardInterrupt:
         print("\nShutting down Command Center server...")
         vision_worker.running = False
-        if vision_worker.cap is not None:
-            try:
-                vision_worker.cap.release()
-            except Exception:
-                pass
-        server.server_close()
+        time.sleep(0.15)
+        with vision_worker.lock:
+            if vision_worker.cap is not None:
+                try:
+                    vision_worker.cap.release()
+                except Exception:
+                    pass
+                vision_worker.cap = None
+        try:
+            server.server_close()
+        except Exception:
+            pass
 
 if __name__ == "__main__":
     port = int(sys.argv[1]) if len(sys.argv) > 1 and sys.argv[1].isdigit() else 5000
