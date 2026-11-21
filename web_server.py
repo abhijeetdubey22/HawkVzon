@@ -330,7 +330,7 @@ class VisionWorker:
                     if not opened:
                         self.cap = cv2.VideoCapture(self.source)
                 elif isinstance(self.source, str) and (self.source.startswith("rtsp") or self.source.startswith("http")):
-                    os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|buffer_size;1024000|max_delay;500000|stimeout;3000000"
+                    os.environ["OPENCV_FFMPEG_CAPTURE_OPTIONS"] = "rtsp_transport;tcp|buffer_size;512000|max_delay;200000|stimeout;2000000"
                     self.cap = cv2.VideoCapture(self.source, cv2.CAP_FFMPEG)
                     if not self.cap.isOpened():
                         self.cap = cv2.VideoCapture(self.source)
@@ -344,10 +344,23 @@ class VisionWorker:
                     self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 720)
                     ret_chk, f_chk = self.cap.read()
                     if not ret_chk or f_chk is None:
+                        if isinstance(self.source, str):
+                            print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' returned no frames. Switching to local Webcam 0...")
+                            self.source = 0
+                            self.camera_name = "Webcam 0 (Primary)"
+                            self.camera_id = "6889909d"
+                            return self._open_camera()
                         # Reset to default native camera resolution (640x480)
                         self.cap.set(cv2.CAP_PROP_FRAME_WIDTH, 640)
                         self.cap.set(cv2.CAP_PROP_FRAME_HEIGHT, 480)
                     return True
+                else:
+                    if self.source != 0:
+                        print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' unreachable. Switching to local Webcam 0...")
+                        self.source = 0
+                        self.camera_name = "Webcam 0 (Primary)"
+                        self.camera_id = "6889909d"
+                        return self._open_camera()
             except Exception as e:
                 print(f"[Camera Open Error] {e}")
             return False
