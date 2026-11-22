@@ -17,3 +17,14 @@
   - Edge Agent client startup script (`run_saas_agent.bat`).
   - Real-Time Zero-Lag Silhouette & Contour Segmenter (`silhouette_segmenter.py`) in pure OpenCV (~2.7ms on CPU).
 - [x] Phase 4: Full Unit Test Verification (13/13 Tests Passing).
+- [x] Phase 5: CodeRabbit Deep AI Review & Production Hardening:
+  - Resolved 13 findings (6 Major, 7 Minor).
+  - Restored real-time face HUD publishing (`new_faces` caching in `web_server.py`).
+  - Separated configured camera source from fallback to ensure reliable `reconnect()`.
+  - Added shared `saas_config_lock` to serialize concurrent mode/subscription transactions.
+  - Implemented atomic alert logging with corrupted JSON recovery and backup.
+  - Connected unknown face detection to asynchronous siren and WhatsApp dispatcher.
+  - Synced stranger detections to `recognized_faces.csv` for attendance summary parity.
+  - Fixed MRR pricing assignment without tenfold multiplier.
+  - Added face center association to silhouette segmentation to reject disconnected background objects.
+  - Hardened UI confirmation states for vertical and subscription changes in `index.html`.
