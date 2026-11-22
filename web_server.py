@@ -34,6 +34,37 @@ EXPORTS_DIR = os.path.join(BASE_DIR, "exports")
 DATA_DIR = os.path.join(BASE_DIR, "data")
 CONFIG_FILE = os.path.join(BASE_DIR, "gui_config.json")
 LOG_FILE = os.path.join(LOGS_DIR, "recognized_faces.csv")
+SAAS_CONFIG_FILE = os.path.join(DATA_DIR, "saas_config.json")
+
+def load_saas_config():
+    if os.path.exists(SAAS_CONFIG_FILE):
+        try:
+            with open(SAAS_CONFIG_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {
+        "org_id": "org_dps_campus_01",
+        "org_name": "Delhi Public School & Campus Hub",
+        "plan": "pro",
+        "plan_label": "Enterprise Pro (Active)",
+        "mrr_inr": 28500,
+        "renewal_days": 27,
+        "active_vertical": "campus",
+        "branches": [
+            {"id": "branch_main", "name": "Main Campus & Gate 1", "active": True},
+            {"id": "branch_hostel", "name": "Senior Boys & Girls Hostel", "active": False},
+            {"id": "branch_exam_vault", "name": "Board Exam Vault & Admin", "active": False}
+        ]
+    }
+
+def save_saas_config(cfg):
+    try:
+        with open(SAAS_CONFIG_FILE, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, indent=2)
+        return True
+    except Exception:
+        return False
 
 os.makedirs(LOGS_DIR, exist_ok=True)
 os.makedirs(SNAPSHOTS_DIR, exist_ok=True)
@@ -259,12 +290,23 @@ class VisionWorker:
             self.face_cascade = None
 
         from emotion_predictor import EmotionClassifier
+        from silhouette_segmenter import SilhouetteSegmenter
 
         faces_dir = os.path.join(BASE_DIR, "faces")
         self.known_encodings, self.known_names, self.known_ages = load_known_faces(faces_dir)
 
         model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
         self.emotion_classifier = EmotionClassifier(model_path) if os.path.exists(model_path) else None
+
+        # Load Age & Gender DNNs for Deep Security Profiling of Unknown Intruders
+        age_proto = os.path.join(BASE_DIR, "age_deploy.prototxt")
+        age_weights = os.path.join(BASE_DIR, "age_net.caffemodel")
+        gender_proto = os.path.join(BASE_DIR, "deploy_gender.prototxt")
+        gender_weights = os.path.join(BASE_DIR, "gender_net.caffemodel")
+        self.age_net = cv2.dnn.readNetFromCaffe(age_proto, age_weights) if os.path.exists(age_proto) and os.path.exists(age_weights) else None
+        self.gender_net = cv2.dnn.readNetFromCaffe(gender_proto, gender_weights) if os.path.exists(gender_proto) and os.path.exists(gender_weights) else None
+        self.silhouette_segmenter = SilhouetteSegmenter()
+        self.demographics_cache = {}
 
         self.last_spoken = {}
         self.last_logged = {}
@@ -558,10 +600,12 @@ class VisionWorker:
                     r = max(l + 1, min(w, r))
                     roi = frame_to_process[t:b, l:r]
 
+                    now_ts = time.time()
                     name = "Subject"
                     age = "-"
                     color = (255, 140, 0)
                     confidence = 0
+                    is_known = False
 
                     if enc is not None and self.face_recognition is not None:
                         if len(self.known_encodings) > 0:
@@ -573,6 +617,7 @@ class VisionWorker:
                             confidence = 0
 
                         if best_idx >= 0 and confidence >= 50.0:
+                            is_known = True
                             name = str(self.known_names[best_idx])
                             age = str(self.known_ages[best_idx]) if best_idx < len(self.known_ages) else "-"
                             color = (0, 255, 0)
@@ -583,53 +628,118 @@ class VisionWorker:
                         name = "Face Detected"
                         color = (0, 255, 180)
 
-                    # Emotion inference
-                    emotion_str = "Neutral"
-                    if roi.size > 0 and self.emotion_classifier is not None:
-                        try:
-                            gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
-                            resized_roi = cv2.resize(gray_roi, (48, 48))
-                            norm = resized_roi.astype("float32") / 255.0
-                            label, conf, _ = self.emotion_classifier.predict(norm)
-                            emotion_str = label
-                        except Exception:
-                            pass
+                    # ------------------------------------------------------------------
+                    # CONDITIONAL PIPELINE: Fast-Path vs Deep Threat Profiling
+                    # ------------------------------------------------------------------
+                    if is_known:
+                        # ⚡ FAST PATH: Skip heavy Caffe DNNs & heavy emotion models (<2ms)
+                        emotion_str = "Verified / Normal"
+                        label_text = f"[⚡ VERIFIED] {name} ({age}) | {confidence:.0f}%"
 
-                    label_text = f"{name} ({age}) | {emotion_str}"
-                    if is_principal and name == "Stranger":
-                        label_text = f"[RESTRICTED] {name} | {emotion_str}"
+                        # Log attendance punch with 30s cooldown
+                        if now_ts - self.last_logged.get(name, 0) > 30.0:
+                            self.last_logged[name] = now_ts
+                            timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                            try:
+                                with open(LOG_FILE, "a", newline="", encoding="utf-8") as f:
+                                    csv.writer(f).writerow([name, age, f"{confidence:.1f}%", "Verified", timestamp_str, self.camera_name])
+                            except Exception:
+                                pass
+                    else:
+                        # 🚨 DEEP SECURITY SCAN: Unknown Face / Intruder Threat Profiling
+                        det_gender = "Unknown"
+                        det_age = "Unknown"
+                        cache_key = f"{l // 80}_{t // 80}"
+                        cached_demo = self.demographics_cache.get(cache_key)
+
+                        if cached_demo and (now_ts - cached_demo["time"] < 3.0):
+                            det_gender = cached_demo.get("gender", "Unknown")
+                            det_age = cached_demo.get("age", "Unknown")
+                        elif roi.size > 0 and (self.gender_net is not None or self.age_net is not None):
+                            try:
+                                blob = cv2.dnn.blobFromImage(
+                                    roi, 1.0, (227, 227),
+                                    (78.4263377603, 87.7689143744, 114.895847746),
+                                    swapRB=False
+                                )
+                                GENDER_LIST = ['Male', 'Female']
+                                AGE_BUCKETS = ['(0-2)', '(4-6)', '(8-12)', '(15-20)', '(25-32)', '(38-43)', '(48-53)', '(60-100)']
+                                if self.gender_net is not None:
+                                    self.gender_net.setInput(blob)
+                                    g_preds = self.gender_net.forward()
+                                    det_gender = GENDER_LIST[g_preds[0].argmax()]
+                                if self.age_net is not None:
+                                    self.age_net.setInput(blob)
+                                    a_preds = self.age_net.forward()
+                                    det_age = AGE_BUCKETS[a_preds[0].argmax()]
+                                self.demographics_cache[cache_key] = {"gender": det_gender, "age": det_age, "time": now_ts}
+                            except Exception:
+                                pass
+
+                        demo_str = f"{det_gender}, {det_age}"
+
+                        # Run Emotion Model for Threat & Agitation Analysis
+                        detected_emotion = "Neutral"
+                        if roi.size > 0 and self.emotion_classifier is not None:
+                            try:
+                                gray_roi = cv2.cvtColor(roi, cv2.COLOR_BGR2GRAY)
+                                resized_roi = cv2.resize(gray_roi, (48, 48))
+                                norm = resized_roi.astype("float32") / 255.0
+                                detected_emotion, conf, _ = self.emotion_classifier.predict(norm)
+                            except Exception:
+                                pass
+
+                        is_agitated = detected_emotion.lower() in ("angry", "fear", "surprise", "disgust")
+                        threat_tag = "🚨 AGITATED INTRUDER" if is_agitated else "⚠️ UNAUTHORIZED"
+                        emotion_str = f"{detected_emotion} (Agitated)" if is_agitated else detected_emotion
+
+                        if is_principal:
+                            label_text = f"[RESTRICTED BREACH] {demo_str} | {emotion_str}"
+                        else:
+                            label_text = f"[{threat_tag}] {demo_str} | {emotion_str}"
                         color = (0, 0, 255)
 
-                    new_faces.append({
-                        "box": (l, t, r, b),
-                        "color": color,
-                        "label": label_text,
-                        "name": name,
-                        "emotion": emotion_str
-                    })
+                        # Auto snapshot & security incident dispatch (15s cooldown)
+                        if now_ts - self.last_unknown_snapshot > 15.0:
+                            self.last_unknown_snapshot = now_ts
+                            time_str = datetime.now().strftime("%Y%m%d_%H%M%S")
+                            prefix = "breach_agitated" if is_agitated else "unknown_intruder"
+                            snap_name = f"{prefix}_{time_str}.jpg"
+                            snap_path = os.path.join(SNAPSHOTS_DIR, snap_name)
+                            try:
+                                cv2.imwrite(snap_path, frame_to_process)
+                                cv2.imwrite(os.path.join(SNAPSHOTS_DIR, "latest_unknown.jpg"), frame_to_process)
 
-                    # Log recognized face with 30s cooldown
-                    now_ts = time.time()
-                    if name not in ("Stranger", "Subject", "Face Detected") and (now_ts - self.last_logged.get(name, 0) > 30.0):
-                        self.last_logged[name] = now_ts
-                        timestamp_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-                        try:
-                            with open(LOG_FILE, "a", newline="", encoding="utf-8") as f:
-                                csv.writer(f).writerow([name, age, f"{confidence:.1f}%", emotion_str, timestamp_str, self.camera_name])
-                        except Exception:
-                            pass
+                                # Generate pixel-level silhouette mask (SAM-style evidence cutout)
+                                cnt_pts, mask, cutout = self.silhouette_segmenter.segment_subject(frame_to_process, (l, t, r, b))
+                                if cutout is not None and cutout.size > 0:
+                                    cv2.imwrite(os.path.join(SNAPSHOTS_DIR, "latest_mask.jpg"), cutout)
+                                    cv2.imwrite(os.path.join(SNAPSHOTS_DIR, f"{prefix}_mask_{time_str}.jpg"), cutout)
+                                if cnt_pts is not None:
+                                    self.silhouette_segmenter.draw_silhouette_overlay(frame_to_process, cnt_pts, color=(0, 0, 255), fill_alpha=0.25)
+                            except Exception:
+                                pass
 
-                    # Auto snapshot for unknown stranger (15s cooldown)
-                    if name == "Stranger" and (now_ts - self.last_unknown_snapshot > 15.0):
-                        self.last_unknown_snapshot = now_ts
-                        time_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-                        prefix = "principal_intrusion" if is_principal else "unknown"
-                        snap_name = f"{prefix}_{time_str}.jpg"
-                        try:
-                            cv2.imwrite(os.path.join(SNAPSHOTS_DIR, snap_name), frame_to_process)
-                            cv2.imwrite(os.path.join(SNAPSHOTS_DIR, "latest_unknown.jpg"), frame_to_process)
-                        except Exception:
-                            pass
+                            # Log to security alerts JSON
+                            try:
+                                alert_file = os.path.join(LOGS_DIR, "security_alerts.json")
+                                alerts = []
+                                if os.path.exists(alert_file):
+                                    with open(alert_file, "r", encoding="utf-8") as af:
+                                        alerts = json.load(af)
+                                alerts.append({
+                                    "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                                    "event": "INTRUDER_DETECTED",
+                                    "threat_level": "CRITICAL" if is_agitated else "WARNING",
+                                    "estimated_demographics": demo_str,
+                                    "emotion_state": detected_emotion,
+                                    "camera": self.camera_name,
+                                    "status": "DISPATCHED"
+                                })
+                                with open(alert_file, "w", encoding="utf-8") as af:
+                                    json.dump(alerts[-100:], af, indent=2)
+                            except Exception:
+                                pass
 
                 with self.ai_lock:
                     self.cached_faces = new_faces
@@ -800,6 +910,21 @@ class CommandCenterHandler(BaseHTTPRequestHandler):
         elif path == "/api/cameras":
             self.send_json(get_cameras_list())
 
+        elif path == "/api/saas/status":
+            cfg = load_saas_config()
+            self.send_json(cfg)
+
+        elif path == "/api/saas/threats":
+            alert_file = os.path.join(LOGS_DIR, "security_alerts.json")
+            alerts = []
+            if os.path.exists(alert_file):
+                try:
+                    with open(alert_file, "r", encoding="utf-8") as af:
+                        alerts = json.load(af)
+                except Exception:
+                    alerts = []
+            self.send_json({"alerts": alerts[-15:], "count": len(alerts)})
+
         elif path == "/api/select_camera":
             cid = qs.get("id", [""])[0]
             if cid and vision_worker:
@@ -962,6 +1087,36 @@ class CommandCenterHandler(BaseHTTPRequestHandler):
                 self.send_json({"success": True, "visitor": new_v})
             except Exception as e:
                 self.send_json({"success": False, "error": str(e)}, code=500)
+
+        elif path == "/api/saas/mode":
+            mode_id = data.get("mode", "campus")
+            cfg = load_saas_config()
+            cfg["active_vertical"] = mode_id
+            save_saas_config(cfg)
+            if vision_worker:
+                mode_names = {
+                    "campus": "Classroom (Indoor / Standard)",
+                    "jewelry": "Principal's Office / High Security",
+                    "construction": "Outdoor / Main Gate (25-35 ft)"
+                }
+                vision_worker.set_mode(mode_names.get(mode_id, "Classroom (Indoor / Standard)"))
+            self.send_json({"success": True, "active_vertical": mode_id, "config": cfg})
+
+        elif path == "/api/saas/subscription":
+            new_plan = data.get("plan", "pro")
+            cfg = load_saas_config()
+            cfg["plan"] = new_plan
+            plan_prices = {"starter": 1499, "pro": 2999, "enterprise": 4999}
+            plan_labels = {
+                "starter": "Starter Tier (Active)",
+                "pro": "Enterprise Pro (Active)",
+                "enterprise": "Unlimited Enterprise (Active)"
+            }
+            cfg["mrr_inr"] = plan_prices.get(new_plan, 2999) * 10
+            cfg["plan_label"] = plan_labels.get(new_plan, "Enterprise Pro (Active)")
+            cfg["renewal_days"] = 30
+            save_saas_config(cfg)
+            self.send_json({"success": True, "plan": new_plan, "config": cfg})
         else:
             self.send_error(404, "API endpoint not found")
 

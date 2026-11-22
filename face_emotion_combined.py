@@ -5,6 +5,7 @@ import numpy as np
 import os
 import time
 from emotion_predictor import EmotionClassifier
+from silhouette_segmenter import SilhouetteSegmenter
 import pyttsx3
 import csv
 from datetime import datetime
@@ -51,7 +52,7 @@ if hasattr(sys.stdout, "reconfigure"):
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
-# Asynchronous, non-blocking TTS engine
+# Asynchronous, non-blocking TTS engine & Alert Dispatcher
 speech_queue = queue.Queue()
 
 def tts_worker():
@@ -79,6 +80,64 @@ def speak_async(text):
         return
     if speech_queue.qsize() < 2:
         speech_queue.put(text)
+
+def trigger_siren_async():
+    """Triggers an audible security siren pulse in a background thread."""
+    def _siren():
+        try:
+            import winsound
+            for freq in (2200, 1800, 2400, 1900):
+                winsound.Beep(freq, 120)
+        except Exception:
+            pass
+    threading.Thread(target=_siren, daemon=True).start()
+
+def dispatch_whatsapp_intruder_alert(snap_path, age_str, emotion_str, is_agitated):
+    """Dispatches asynchronous security alert via SchoolHub WhatsApp engine and logs alert JSON."""
+    def _worker():
+        try:
+            alert_file = os.path.join(logs_dir, "security_alerts.json")
+            alerts = []
+            if os.path.exists(alert_file):
+                try:
+                    with open(alert_file, "r", encoding="utf-8") as f:
+                        alerts = json.load(f)
+                except Exception:
+                    alerts = []
+            event = {
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "event": "INTRUDER_DETECTED",
+                "threat_level": "CRITICAL" if is_agitated else "WARNING",
+                "estimated_demographics": age_str,
+                "emotion_state": emotion_str,
+                "snapshot": os.path.abspath(snap_path) if snap_path else "",
+                "status": "DISPATCHED"
+            }
+            alerts.append(event)
+            with open(alert_file, "w", encoding="utf-8") as f:
+                json.dump(alerts[-100:], f, indent=2)
+
+            # Trigger WhatsApp alert via SchoolHub if recipient configured
+            try:
+                from school_hub import SchoolHub
+                hub = SchoolHub()
+                recipient = hub.s.get("whatsapp_staff") or hub.s.get("sms_recipient", "")
+                if recipient:
+                    threat_tag = "🚨 HIGH THREAT (AGITATED)" if is_agitated else "⚠️ UNAUTHORIZED"
+                    msg = (
+                        f"*[HawkVzon Security Alert]*\n"
+                        f"Status: {threat_tag} Intruder Detected!\n"
+                        f"Est. Demographics: {age_str}\n"
+                        f"Observed State: {emotion_str}\n"
+                        f"Time: {event['timestamp']}\n"
+                        f"Immediate guard dispatch recommended."
+                    )
+                    hub.send_whatsapp(recipient, msg, media_path=snap_path)
+            except Exception:
+                pass
+        except Exception:
+            pass
+    threading.Thread(target=_worker, daemon=True).start()
 
 # Cooldown trackers to prevent flooding
 last_spoken = {}
@@ -170,9 +229,10 @@ if os.path.exists(settings_path):
     except Exception:
         min_match_thresh = 50.0
 
-# Load emotion model
+# Load emotion model & Real-Time Edge Silhouette Segmenter (Zero-Lag SAM alternative)
 model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
 emotion_classifier = EmotionClassifier(model_path)
+silhouette_segmenter = SilhouetteSegmenter()
 
 # Load age and gender models for unknown person profiling
 age_proto = os.path.join(BASE_DIR, "age_deploy.prototxt")
@@ -445,28 +505,53 @@ while True:
             top, right, bottom, left = face_location
             face_roi = frame[top:bottom, left:right]
 
-            name = "Stranger"
-            age = "-"
-            color = (0, 0, 255)
-
+            # ------------------------------------------------------------------
+            # CONDITIONAL EVENT-DRIVEN PIPELINE: Fast-Path vs Deep Security Scan
+            # ------------------------------------------------------------------
             if best_match_index >= 0 and match_percent >= min_match_thresh:
+                # ==============================================================
+                # ⚡ FAST PATH: KNOWN IDENTITY (Registered Student / Authorized)
+                # ==============================================================
+                # Latency: < 2ms (Heavy Caffe DNNs & Continuous Emotion SKIPPED)
                 name = str(known_face_names[best_match_index])
                 age = str(known_face_ages[best_match_index]) if best_match_index < len(known_face_ages) else "-"
                 color = (0, 255, 0)
+                detected_emotion_name = "Normal"
+                emotion_str = "Verified / Authorized"
 
                 # Audio greeting with cooldown
                 if current_time - last_spoken.get(name, 0) > SPEECH_COOLDOWN:
                     last_spoken[name] = current_time
                     if is_principal_office:
-                        speak_async(f"Principal's Office entry logged for {name}")
+                        speak_async(f"Authorized entry logged for {name}")
                     else:
                         speak_async(f"Hello, {name}")
+
+                label = f"[⚡ VERIFIED] {name} (Age: {age}) | {match_percent:.0f}% Match"
+
+                # Instant Attendance Punch with cooldown per person
+                if current_time - last_logged.get(name, 0) > LOG_COOLDOWN:
+                    last_logged[name] = current_time
+                    with open(log_file, "a", newline="", encoding="utf-8") as f:
+                        writer = csv.writer(f)
+                        writer.writerow([name, age, f"{match_percent:.1f}%", "Verified", datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cam_name])
+
             else:
-                # Predict Age & Gender for Stranger (Cached for 3 seconds per face to avoid CPU spikes)
+                # ==============================================================
+                # 🚨 DEEP SECURITY SCAN: UNKNOWN FACE (Trespasser / Intruder)
+                # ==============================================================
+                name = "STRANGER / UNKNOWN"
+                color = (0, 0, 255)
+
+                # 1. Run Caffe Age & Gender DNNs for Deep Threat Profiling
+                det_gender = "Unknown"
+                det_age = "Unknown"
                 cache_key = f"{left // 80}_{top // 80}"
                 cached_demo = last_demographics.get(cache_key)
+
                 if cached_demo and (current_time - cached_demo["time"] < 3.0):
-                    age = cached_demo["age"]
+                    det_gender = cached_demo.get("gender", "Unknown")
+                    det_age = cached_demo.get("age", "Unknown")
                 elif face_roi.size > 0 and (gender_net is not None or age_net is not None):
                     try:
                         blob = cv2.dnn.blobFromImage(
@@ -474,8 +559,6 @@ while True:
                             (78.4263377603, 87.7689143744, 114.895847746),
                             swapRB=False
                         )
-                        det_gender = ""
-                        det_age = ""
                         if gender_net is not None:
                             gender_net.setInput(blob)
                             g_preds = gender_net.forward()
@@ -486,61 +569,83 @@ while True:
                             a_preds = age_net.forward()
                             det_age = AGE_BUCKETS[a_preds[0].argmax()]
 
-                        if det_gender and det_age:
-                            age = f"{det_gender}, {det_age}"
-                        elif det_age:
-                            age = det_age
-                        elif det_gender:
-                            age = det_gender
-                        last_demographics[cache_key] = {"age": age, "time": current_time}
+                        last_demographics[cache_key] = {
+                            "gender": det_gender,
+                            "age": det_age,
+                            "time": current_time
+                        }
                     except Exception:
                         pass
 
-                # Unknown stranger handling with cooldown
+                demo_summary = f"{det_gender}, {det_age}"
+
+                # 2. Run Emotion Model for Threat & Agitation Analysis
+                detected_emotion_name = "Neutral"
+                emotion_str = "Analyzing"
+                if face_roi.size > 0 and emotion_classifier is not None:
+                    try:
+                        gray = cv2.cvtColor(face_roi, cv2.COLOR_BGR2GRAY)
+                        roi_resized = cv2.resize(gray, (48, 48))
+                        roi_normalized = roi_resized.astype("float32") / 255.0
+                        detected_emotion_name, confidence, _ = emotion_classifier.predict(roi_normalized)
+                        emotion_str = f"{detected_emotion_name} ({confidence*100:.0f}%)"
+                    except Exception:
+                        detected_emotion_name = "Unknown"
+                        emotion_str = "Unknown"
+
+                # 3. Assess Threat Level
+                is_agitated = detected_emotion_name.lower() in ("angry", "fear", "surprise", "disgust")
+                threat_tag = "🚨 AGITATED INTRUDER" if is_agitated else "⚠️ UNAUTHORIZED"
+
+                if is_principal_office:
+                    label = f"[RESTRICTED INTRUSION] {demo_summary} | {emotion_str}"
+                else:
+                    label = f"[{threat_tag}] {demo_summary} | {emotion_str}"
+
+                # 4. Trigger Siren, Vocal Alert, Snapshot, Silhouette Mask & WhatsApp Dispatch (Cooldown-guarded)
                 if current_time - last_unknown_snapshot > UNKNOWN_COOLDOWN:
                     last_unknown_snapshot = current_time
                     timestamp_str = datetime.now().strftime("%Y%m%d_%H%M%S")
-                    prefix = "principal_intrusion" if is_principal_office else "unknown"
+                    prefix = "breach_agitated" if is_agitated else "unknown_intruder"
                     snap_path = os.path.join(snapshots_dir, f"{prefix}_{timestamp_str}.jpg")
-                    cv2.imwrite(snap_path, frame)
-                    cv2.imwrite(os.path.join(snapshots_dir, "latest_unknown.jpg"), frame)
-                    if is_principal_office:
-                        speak_async(f"Warning! Restricted area. Unauthorized entry detected!")
+                    try:
+                        cv2.imwrite(snap_path, frame)
+                        cv2.imwrite(os.path.join(snapshots_dir, "latest_unknown.jpg"), frame)
+
+                        # Generate pixel-level silhouette mask (Edge SAM alternative)
+                        cnt_pts, mask, cutout = silhouette_segmenter.segment_subject(frame, (left, top, right, bottom))
+                        if cutout is not None and cutout.size > 0:
+                            cv2.imwrite(os.path.join(snapshots_dir, "latest_mask.jpg"), cutout)
+                            cv2.imwrite(os.path.join(snapshots_dir, f"{prefix}_mask_{timestamp_str}.jpg"), cutout)
+                        if cnt_pts is not None:
+                            silhouette_segmenter.draw_silhouette_overlay(frame, cnt_pts, color=(0, 0, 255), fill_alpha=0.25)
+                    except Exception:
+                        snap_path = None
+
+                    # Trigger audible siren
+                    trigger_siren_async()
+
+                    # Trigger vocal warning
+                    if is_agitated or is_principal_office:
+                        speak_async("Security Alert! High threat unauthorized intruder detected!")
                     else:
-                        speak_async("Unknown person detected!")
+                        speak_async("Warning! Unknown person detected.")
 
-            # Emotion detection on face ROI
-            emotion_str = "Unknown"
-            detected_emotion_name = "-"
+                    # Asynchronously dispatch WhatsApp alert and log JSON
+                    dispatch_whatsapp_intruder_alert(snap_path, demo_summary, detected_emotion_name, is_agitated)
 
-            if face_roi.size > 0:
-                try:
-                    gray = cv2.cvtColor(face_roi, cv2.COLOR_BGR2GRAY)
-                    roi_resized = cv2.resize(gray, (48, 48))
-                    roi_normalized = roi_resized.astype("float32") / 255.0
-                    detected_emotion_name, confidence, _ = emotion_classifier.predict(roi_normalized)
-                    emotion_str = f"{detected_emotion_name} ({confidence*100:.1f}%)"
-                except Exception:
-                    emotion_str = "Unknown"
-
-            if is_principal_office and name == "Stranger":
-                label = f"[RESTRICTED AREA] {name} ({age}) | {emotion_str}"
-                color = (0, 0, 255)
-            else:
-                label = f"{name} ({age}) | {match_percent:.0f}% | {emotion_str}"
+                # Log stranger event with cooldown
+                if current_time - last_logged.get("Stranger", 0) > LOG_COOLDOWN:
+                    last_logged["Stranger"] = current_time
+                    with open(log_file, "a", newline="", encoding="utf-8") as f:
+                        writer = csv.writer(f)
+                        writer.writerow(["UNKNOWN_INTRUDER", demo_summary, f"{match_percent:.1f}%", detected_emotion_name, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cam_name])
 
             new_cached_faces.append({
                 "box": (left, top, right, bottom),
                 "color": color,
                 "label": label
             })
-
-            # Save to CSV with cooldown per person
-            if current_time - last_logged.get(name, 0) > LOG_COOLDOWN:
-                last_logged[name] = current_time
-                with open(log_file, "a", newline="", encoding="utf-8") as f:
-                    writer = csv.writer(f)
-                    writer.writerow([name, age, f"{match_percent:.1f}%", detected_emotion_name, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cam_name])
 
         cached_faces = new_cached_faces
 

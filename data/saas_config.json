@@ -1,0 +1,55 @@
+{
+  "org_id": "org_dps_campus_01",
+  "org_name": "Delhi Public School & Campus Hub",
+  "plan": "pro",
+  "plan_label": "Enterprise Pro (Active)",
+  "mrr_inr": 28500,
+  "renewal_days": 27,
+  "active_vertical": "campus",
+  "branches": [
+    {
+      "id": "branch_main",
+      "name": "Main Campus & Gate 1",
+      "active": true
+    },
+    {
+      "id": "branch_hostel",
+      "name": "Senior Boys & Girls Hostel",
+      "active": false
+    },
+    {
+      "id": "branch_exam_vault",
+      "name": "Board Exam Vault & Admin",
+      "active": false
+    }
+  ],
+  "verticals": {
+    "campus": {
+      "id": "campus",
+      "title": "Campus, Schools & Hostels",
+      "tagline": "Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches",
+      "icon": "🎓",
+      "zone_label": "Main Gate & Classrooms",
+      "threat_label": "Unregistered Stranger near School",
+      "alert_target": "Parents & Principal"
+    },
+    "jewelry": {
+      "id": "jewelry",
+      "title": "Jewelry Showroom & Vault Defense",
+      "tagline": "Locker Room Breach Detection & Loitering Prevention",
+      "icon": "💎",
+      "zone_label": "Gold Locker & Vault Access",
+      "threat_label": "Vault Perimeter Breach",
+      "alert_target": "Showroom Owner & Night Guard"
+    },
+    "construction": {
+      "id": "construction",
+      "title": "Construction & Warehouse Perimeter",
+      "tagline": "Night Theft Guard, Copper/Rebar Watch & Labour Attendance",
+      "icon": "🏗️",
+      "zone_label": "Perimeter & Equipment Yard",
+      "threat_label": "Night Trespasser / Theft Risk",
+      "alert_target": "Site Supervisor & Police"
+    }
+  }
+}

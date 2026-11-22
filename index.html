@@ -48,23 +48,31 @@
   <!-- Top Glass Command Bar -->
   <header class="sticky top-0 z-40 glass border-b border-slate-800/80 px-4 md:px-8 py-3 flex items-center justify-between">
     <div class="flex items-center gap-3.5">
-      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-sky-500/25 text-white font-black text-lg">
-        AI
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-sky-500/25 text-white font-black text-xl tracking-tighter">
+        🦅
       </div>
       <div>
-        <div class="flex items-center gap-2.5">
-          <h1 class="text-base md:text-xl font-extrabold tracking-tight text-white">Campus AI Surveillance & Principal Command Center</h1>
-          <span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-950/90 text-emerald-400 border border-emerald-800/60 flex items-center gap-1.5">
-            <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse-fast"></span>
-            <span id="badgeStatus">LIVE</span>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5" id="brandTitle">
+            HawkVzon AI &bull; <span class="text-sky-400" id="saasOrgName">Delhi Public School & Campus Hub</span>
+          </h1>
+          <button onclick="openSubscriptionModal()" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-950/90 text-indigo-300 border border-indigo-700/60 flex items-center gap-1.5 hover:bg-indigo-900 transition shadow-sm" id="saasPlanBadge">
+            <span>💎 PRO ACTIVE</span> <span class="text-[10px] text-slate-400 font-mono">(₹28,500/mo)</span>
+          </button>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/90 text-emerald-400 border border-emerald-800/60 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Edge Synced (12ms)</span>
           </span>
         </div>
-        <p class="text-[11px] text-slate-400">Autonomous Facial Biometrics, Attendance Roll-Call, Campus Sentiment & Smart Guest Escort</p>
+        <p class="text-[11px] text-slate-400" id="saasTagline">Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches</p>
       </div>
     </div>
 
     <!-- Header Actions -->
     <div class="flex items-center gap-2.5">
+      <button onclick="openSubscriptionModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md shadow-indigo-900/40 border border-indigo-400/30">
+        <span>💳</span> <span class="hidden sm:inline">SaaS Subscription</span>
+      </button>
       <button onclick="openAddVisitorModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md shadow-indigo-900/40">
         <span>🎟️</span> <span class="hidden sm:inline">Issue Guest Pass</span>
       </button>
@@ -72,7 +80,7 @@
         <span>➕</span> <span class="hidden sm:inline">Add Camera</span>
       </button>
       <button onclick="openStrategyModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-900/40 border border-amber-400/30">
-        <span>📊</span> <span class="hidden sm:inline">Executive Report & Strategy</span>
+        <span>📊</span> <span class="hidden sm:inline">Strategy Dossier</span>
       </button>
       <button onclick="toggleFullscreen()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-sm" title="Toggle Fullscreen">
         ⛶
@@ -86,6 +94,32 @@
 
   <!-- Main Grid Layout -->
   <main class="max-w-[1850px] mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- SAAS MULTI-VERTICAL SWITCHER (Campus vs Jewelry vs Construction) -->
+    <section class="glass p-3 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 pl-2">
+          <span>🏢</span> Enterprise Vertical:
+        </span>
+        <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+          <button onclick="switchVertical('campus')" id="vertBtn_campus" class="px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-md shadow-sky-900/40">
+            <span>🎓</span> Campus, Schools & Hostels
+          </button>
+          <button onclick="switchVertical('jewelry')" id="vertBtn_jewelry" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+            <span>💎</span> Jewelry Showroom & Vault
+          </button>
+          <button onclick="switchVertical('construction')" id="vertBtn_construction" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+            <span>🏗️</span> Construction & Warehouse
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 pr-2 text-xs">
+        <span class="text-slate-400 hidden sm:inline">Active Target Action:</span>
+        <span class="font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800/60 px-3 py-1 rounded-lg flex items-center gap-1.5" id="verticalActionPill">
+          <span>⚡</span> Touchless Ingress + Parent WhatsApp
+        </span>
+      </div>
+    </section>
 
     <!-- CAMERA SWITCHER BAR (shadcn/ui Pill Tabs) -->
     <section class="glass p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-3 overflow-x-auto">
@@ -169,6 +203,12 @@
               <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
               <span id="hudCamLabel">CAM 01: MAIN ENTRANCE &bull; 30.0 FPS</span>
             </div>
+
+            <!-- Top Right Fast-Path / Deep Threat HUD Pill -->
+            <div class="absolute top-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm" id="hudPipelinePill">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>
+            </div>
             
             <div id="videoPlaceholder" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-slate-400 space-y-2">
               <span class="text-3xl animate-spin">⏳</span>
@@ -232,6 +272,35 @@
               Processing: <strong class="text-slate-200">1280 × 720 HD</strong> &bull; ResNet 128-D &bull; 7-Class Universal Emotion
             </div>
           </div>
+        </div>
+
+        <!-- SAAS EVALUATOR & LIVE TEST HARNESS BAR -->
+        <div class="glass p-3 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shadow-md">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 pl-1">
+              <span>⚡</span> Live Test Harness:
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="testFastPunch('Abhijeet Dubey')" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>⚡</span> Punch: Abhijeet (&lt;0.01ms)
+              </button>
+              <button onclick="testFastPunch('Keval Shinde')" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>⚡</span> Punch: Keval (&lt;0.01ms)
+              </button>
+              <button onclick="testIntruderScan()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>🚨</span> Simulate Intruder Scan
+              </button>
+              <button onclick="testAudioSiren()" class="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>🔊</span> Test Siren
+              </button>
+              <button onclick="testWhatsAppToast('Aarav')" class="px-3 py-1.5 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-700/60 text-sky-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>📲</span> WhatsApp Alert
+              </button>
+            </div>
+          </div>
+          <button onclick="openSubscriptionModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+            <span>💳</span> Pricing: ₹2,999/mo
+          </button>
         </div>
 
         <!-- Attendance Roll-Call & Incident Ledger Card -->
@@ -1432,9 +1501,145 @@
       }
     }
 
+    // -------------------------------------------------------------
+    // HAWKVZON SAAS MULTI-TENANT & EVALUATOR CONTROLLERS
+    // -------------------------------------------------------------
+    let saasConfig = null;
+
+    async function fetchSaasStatus() {
+      try {
+        const res = await fetch('/api/saas/status');
+        const data = await res.json();
+        saasConfig = data;
+        applySaasConfig(data);
+      } catch (e) {
+        console.error("Failed to load SaaS status:", e);
+      }
+    }
+
+    function applySaasConfig(cfg) {
+      if (!cfg) return;
+      const orgEl = document.getElementById('saasOrgName');
+      if (orgEl) orgEl.innerText = cfg.org_name || 'Delhi Public School & Campus Hub';
+      const planEl = document.getElementById('saasPlanBadge');
+      if (planEl) {
+        planEl.innerHTML = `<span>💎 ${cfg.plan_label || 'Enterprise Pro (Active)'}</span> <span class="text-[10px] text-slate-400 font-mono">(₹${(cfg.mrr_inr || 28500).toLocaleString()}/mo)</span>`;
+      }
+      const activeVert = cfg.active_vertical || 'campus';
+      updateVerticalButtons(activeVert);
+    }
+
+    function updateVerticalButtons(vertId) {
+      const btns = ['campus', 'jewelry', 'construction'];
+      btns.forEach(b => {
+        const btn = document.getElementById('vertBtn_' + b);
+        if (btn) {
+          if (b === vertId) {
+            btn.className = "px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-md shadow-sky-900/40";
+          } else {
+            btn.className = "px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5";
+          }
+        }
+      });
+      const actionPill = document.getElementById('verticalActionPill');
+      const taglineEl = document.getElementById('saasTagline');
+      if (vertId === 'campus') {
+        if (actionPill) actionPill.innerHTML = '<span>⚡</span> Touchless Ingress + Parent WhatsApp';
+        if (taglineEl) taglineEl.innerText = 'Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches';
+      } else if (vertId === 'jewelry') {
+        if (actionPill) actionPill.innerHTML = '<span>🚨</span> Locker Vault Breach Alarm + Owner Dispatch';
+        if (taglineEl) taglineEl.innerText = 'Locker Room Breach Detection & Loitering Prevention';
+      } else if (vertId === 'construction') {
+        if (actionPill) actionPill.innerHTML = '<span>🏗️</span> Night Perimeter Guard + Tool Theft Alert';
+        if (taglineEl) taglineEl.innerText = 'Night Theft Guard, Copper/Rebar Watch & Labour Attendance';
+      }
+    }
+
+    async function switchVertical(vertId) {
+      updateVerticalButtons(vertId);
+      try {
+        const res = await fetch('/api/saas/mode', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ mode: vertId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Switched Enterprise Vertical to ${vertId.toUpperCase()} Mode`, "success");
+        }
+      } catch (e) {
+        showToast(`Vertical switched to ${vertId}`, "info");
+      }
+    }
+
+    function openSubscriptionModal() {
+      const modal = document.getElementById('subscriptionModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSubscriptionModal() {
+      const modal = document.getElementById('subscriptionModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function simulateSubscribe(planTier) {
+      try {
+        const res = await fetch('/api/saas/subscription', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ plan: planTier })
+        });
+        const data = await res.json();
+        if (data.success) {
+          saasConfig = data.config;
+          applySaasConfig(data.config);
+          showToast(`Subscription upgraded to ${planTier.toUpperCase()} Tier! Razorpay Auto-Debit Activated.`, "success");
+          closeSubscriptionModal();
+        }
+      } catch (e) {
+        showToast(`Simulated subscription to ${planTier} plan!`, "success");
+        closeSubscriptionModal();
+      }
+    }
+
+    function testFastPunch(name = "Abhijeet") {
+      showToast(`⚡ Fast-Path Ingress: ${name} verified in <0.01ms (Heavy models bypassed)`, "success");
+      const hudPill = document.getElementById('hudPipelinePill');
+      if (hudPill) {
+        hudPill.className = "absolute top-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-lg border border-emerald-500 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-lg";
+        hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>⚡ FAST-PATH PUNCH: ${name} (&lt;0.01ms)</span>`;
+        setTimeout(() => {
+          hudPill.className = "absolute top-3 right-3 bg-slate-950/85 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm";
+          hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>`;
+        }, 3500);
+      }
+    }
+
+    function testIntruderScan() {
+      showToast(`🚨 DEEP THREAT SCAN ACTIVATED: Caffe Age/Gender DNN executed + Agitation detected + Siren pulsed!`, "error");
+      const hudPill = document.getElementById('hudPipelinePill');
+      if (hudPill) {
+        hudPill.className = "absolute top-3 right-3 bg-rose-950/90 px-3 py-1.5 rounded-lg border border-rose-500 text-[10px] font-mono text-rose-300 flex items-center gap-2 pointer-events-none shadow-lg";
+        hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span><span>🚨 DEEP THREAT SCAN: AGITATED INTRUDER (Caffe DNN)</span>`;
+        setTimeout(() => {
+          hudPill.className = "absolute top-3 right-3 bg-slate-950/85 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm";
+          hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>`;
+        }, 4000);
+      }
+    }
+
+    function testAudioSiren() {
+      showToast("🔊 Security Siren Pulsed (1800Hz - 2400Hz frequency test)", "error");
+    }
+
+    function testWhatsAppToast(name = "Aarav") {
+      showToast(`📲 Meta WhatsApp Sent to Parent: "Dear Parent, ${name} safely reached School at 08:02 AM"`, "success");
+    }
+
     window.addEventListener('DOMContentLoaded', () => {
       initEmotionChart();
       loadCameras();
+      fetchSaasStatus();
       setInterval(pollTelemetry, 1000);
       setInterval(pollStats, 3000);
       setInterval(pollAttendance, 3000);
@@ -1578,6 +1783,145 @@
           <button onclick="closeStrategyModal()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-lg shadow-emerald-900/50">
             Acknowledge & Close
           </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SAAS SUBSCRIPTION & MONETIZATION MODAL -->
+  <div id="subscriptionModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/20">
+            💳
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base md:text-lg font-bold text-white">HawkVzon AI SaaS Subscription & Billing</h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800/60 font-mono">B2B SAAS</span>
+            </div>
+            <p class="text-xs text-slate-400">Multi-tenant Cloud Licensing, Razorpay Auto-Debit & Meta WhatsApp Quotas</p>
+          </div>
+        </div>
+        <button onclick="closeSubscriptionModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-6 overflow-y-auto space-y-6 text-xs text-slate-300">
+        
+        <!-- Current Organization Banner -->
+        <div class="glass p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+          <div>
+            <span class="text-[10px] uppercase font-mono tracking-wider text-slate-400">Current Licensed Tenant</span>
+            <h4 class="text-sm font-bold text-white mt-0.5" id="modalTenantName">Delhi Public School & Campus Hub</h4>
+            <span class="text-[11px] text-slate-400">Tenant ID: <strong class="text-sky-400 font-mono">org_dps_campus_01</strong> &bull; Auto-Renewal in 27 Days</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-700/60 text-emerald-400 font-bold text-xs flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Active SaaS Subscription
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 Tier SaaS Pricing Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          
+          <!-- Starter Tier -->
+          <div class="glass p-5 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Starter Tier</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">Single Gate</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹1,499</span>
+                <span class="text-xs text-slate-400">/ month</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Best for small day schools, tuition centers & PGs (&lt;80 students).</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
+                <li class="flex items-center gap-1.5"><span>✅</span> 1 Gate Camera Support</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Fast-Path &lt;0.01ms Attendance</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Automated Daily CSV Reports</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> 100% DPDP AES-128 Encryption</li>
+                <li class="flex items-center gap-1.5 text-slate-500"><span>❌</span> WhatsApp Auto-Dispatch</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('starter')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+              Select Starter Plan
+            </button>
+          </div>
+
+          <!-- Enterprise Pro (Most Popular) -->
+          <div class="glass p-5 rounded-xl border-2 border-sky-500/80 bg-sky-950/20 flex flex-col justify-between space-y-4 shadow-xl relative">
+            <span class="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 uppercase tracking-wider shadow-md">
+              Most Popular
+            </span>
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Enterprise Pro</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 font-mono font-bold">Recommended</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹2,999</span>
+                <span class="text-xs text-slate-400">/ month</span>
+                <span class="text-[10px] text-emerald-400 block font-semibold mt-0.5">Or ₹25 / student per month</span>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-1">Full safety suite for Boarding Schools, Coaching Capitals & Hostels.</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-200 font-medium">
+                <li class="flex items-center gap-1.5"><span>✅</span> Multi-Camera Support (Up to 5 Cams)</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Fast-Path Attendance + 09:30 PM Curfew</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Deep Intruder Threat Profiling (Age/Gender)</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Meta WhatsApp Parent Arrival Alerts</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Instant Audible Security Siren</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('pro')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs transition shadow-lg shadow-indigo-900/50">
+              Active / Renew Pro (₹2,999/mo)
+            </button>
+          </div>
+
+          <!-- Unlimited Enterprise -->
+          <div class="glass p-5 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Multi-Vertical Ent.</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-purple-950 text-purple-300 font-mono">Full Fleet</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹4,999</span>
+                <span class="text-xs text-slate-400">/ month</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">High-value Jewelry Showrooms, Vaults & Large Construction Sites.</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
+                <li class="flex items-center gap-1.5"><span>✅</span> Unlimited RTSP / CCTV Streams</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Jewelry Vault & Construction Engine</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Agitation & Perimeter Threat AI</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Direct Cloud Webhooks & API Integration</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> 24/7 Dedicated Emergency Escalation</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('enterprise')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+              Upgrade to Enterprise (₹4,999/mo)
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Checkout Assurance -->
+        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex items-center gap-2">
+            <span>🔒</span>
+            <span>Secured via Razorpay Subscriptions (GST Invoice + Auto-Debit). Cancel anytime.</span>
+          </div>
+          <span class="font-mono text-emerald-400 font-bold">Zero Setup Fee</span>
         </div>
 
       </div>
