@@ -15,7 +15,11 @@ if not exist "%PYTHON_EXE%" (
     set PYTHON_EXE=python
 )
 
+echo ===================================================================
 echo Starting HawkVzon SaaS Web Server on http://localhost:5000 ...
+echo [NOTE] Browser will open automatically!
+echo [TIP]  Do NOT press Ctrl+C in this window (Ctrl+C shuts down the server).
+echo ===================================================================
 start "" http://localhost:5000
 "%PYTHON_EXE%" web_server.py
 
