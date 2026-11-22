@@ -1556,7 +1556,6 @@
     }
 
     async function switchVertical(vertId) {
-      updateVerticalButtons(vertId);
       try {
         const res = await fetch('/api/saas/mode', {
           method: 'POST',
@@ -1565,10 +1564,13 @@
         });
         const data = await res.json();
         if (data.success) {
+          updateVerticalButtons(vertId);
           showToast(`Switched Enterprise Vertical to ${vertId.toUpperCase()} Mode`, "success");
+        } else {
+          showToast(`Failed to switch vertical: ${data.error || 'Server rejected request'}`, "error");
         }
       } catch (e) {
-        showToast(`Vertical switched to ${vertId}`, "info");
+        showToast(`Network error switching vertical to ${vertId}`, "error");
       }
     }
 
@@ -1595,10 +1597,11 @@
           applySaasConfig(data.config);
           showToast(`Subscription upgraded to ${planTier.toUpperCase()} Tier! Razorpay Auto-Debit Activated.`, "success");
           closeSubscriptionModal();
+        } else {
+          showToast(`Subscription update failed: ${data.error || 'Server rejected request'}`, "error");
         }
       } catch (e) {
-        showToast(`Simulated subscription to ${planTier} plan!`, "success");
-        closeSubscriptionModal();
+        showToast(`Network error updating subscription: ${e.message}`, "error");
       }
     }
 

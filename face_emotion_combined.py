@@ -101,22 +101,22 @@ def dispatch_whatsapp_intruder_alert(snap_path, age_str, emotion_str, is_agitate
             if os.path.exists(alert_file):
                 try:
                     with open(alert_file, "r", encoding="utf-8") as f:
-                        alerts = json.load(f)
+                        loaded = json.load(f)
+                        if isinstance(loaded, list):
+                            alerts = loaded
+                        else:
+                            raise ValueError("Alerts root is not a list")
                 except Exception:
+                    # Backup damaged JSON to prevent data loss and allow recovery
+                    corrupt_path = os.path.join(logs_dir, f"security_alerts_corrupt_{int(time.time())}.json")
+                    try:
+                        import shutil
+                        shutil.copy2(alert_file, corrupt_path)
+                    except Exception:
+                        pass
                     alerts = []
-            event = {
-                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
-                "event": "INTRUDER_DETECTED",
-                "threat_level": "CRITICAL" if is_agitated else "WARNING",
-                "estimated_demographics": age_str,
-                "emotion_state": emotion_str,
-                "snapshot": os.path.abspath(snap_path) if snap_path else "",
-                "status": "DISPATCHED"
-            }
-            alerts.append(event)
-            with open(alert_file, "w", encoding="utf-8") as f:
-                json.dump(alerts[-100:], f, indent=2)
 
+            delivery_status = "PENDING"
             # Trigger WhatsApp alert via SchoolHub if recipient configured
             try:
                 from school_hub import SchoolHub
@@ -129,12 +129,31 @@ def dispatch_whatsapp_intruder_alert(snap_path, age_str, emotion_str, is_agitate
                         f"Status: {threat_tag} Intruder Detected!\n"
                         f"Est. Demographics: {age_str}\n"
                         f"Observed State: {emotion_str}\n"
-                        f"Time: {event['timestamp']}\n"
+                        f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
                         f"Immediate guard dispatch recommended."
                     )
                     hub.send_whatsapp(recipient, msg, media_path=snap_path)
+                    delivery_status = "DISPATCHED"
+                else:
+                    delivery_status = "UNCONFIGURED"
             except Exception:
-                pass
+                delivery_status = "FAILED"
+
+            event = {
+                "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
+                "event": "INTRUDER_DETECTED",
+                "threat_level": "CRITICAL" if is_agitated else "WARNING",
+                "estimated_demographics": age_str,
+                "emotion_state": emotion_str,
+                "snapshot": os.path.abspath(snap_path) if snap_path else "",
+                "status": delivery_status
+            }
+            alerts.append(event)
+            # Atomic replacement to avoid exposing partial JSON
+            tmp_alert_file = alert_file + ".tmp"
+            with open(tmp_alert_file, "w", encoding="utf-8") as f:
+                json.dump(alerts[-100:], f, indent=2)
+            os.replace(tmp_alert_file, alert_file)
         except Exception:
             pass
     threading.Thread(target=_worker, daemon=True).start()
@@ -639,7 +658,7 @@ while True:
                     last_logged["Stranger"] = current_time
                     with open(log_file, "a", newline="", encoding="utf-8") as f:
                         writer = csv.writer(f)
-                        writer.writerow(["UNKNOWN_INTRUDER", demo_summary, f"{match_percent:.1f}%", detected_emotion_name, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cam_name])
+                        writer.writerow(["Stranger", demo_summary, f"{match_percent:.1f}%", detected_emotion_name, datetime.now().strftime("%Y-%m-%d %H:%M:%S"), cam_name])
 
             new_cached_faces.append({
                 "box": (left, top, right, bottom),

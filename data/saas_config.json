@@ -3,8 +3,8 @@
   "org_name": "Delhi Public School & Campus Hub",
   "plan": "pro",
   "plan_label": "Enterprise Pro (Active)",
-  "mrr_inr": 28500,
-  "renewal_days": 27,
+  "mrr_inr": 2999,
+  "renewal_days": 30,
   "active_vertical": "campus",
   "branches": [
     {
@@ -28,7 +28,7 @@
       "id": "campus",
       "title": "Campus, Schools & Hostels",
       "tagline": "Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches",
-      "icon": "🎓",
+      "icon": "\ud83c\udf93",
       "zone_label": "Main Gate & Classrooms",
       "threat_label": "Unregistered Stranger near School",
       "alert_target": "Parents & Principal"
@@ -37,7 +37,7 @@
       "id": "jewelry",
       "title": "Jewelry Showroom & Vault Defense",
       "tagline": "Locker Room Breach Detection & Loitering Prevention",
-      "icon": "💎",
+      "icon": "\ud83d\udc8e",
       "zone_label": "Gold Locker & Vault Access",
       "threat_label": "Vault Perimeter Breach",
       "alert_target": "Showroom Owner & Night Guard"
@@ -46,7 +46,7 @@
       "id": "construction",
       "title": "Construction & Warehouse Perimeter",
       "tagline": "Night Theft Guard, Copper/Rebar Watch & Labour Attendance",
-      "icon": "🏗️",
+      "icon": "\ud83c\udfd7\ufe0f",
       "zone_label": "Perimeter & Equipment Yard",
       "threat_label": "Night Trespasser / Theft Risk",
       "alert_target": "Site Supervisor & Police"

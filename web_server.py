@@ -241,6 +241,7 @@ def get_cameras_list():
 # Global video state shared with HTTP handler
 video_lock = threading.Lock()
 telemetry_lock = threading.Lock()
+saas_config_lock = threading.Lock()
 current_jpeg_frame = None
 latest_telemetry = {
     "fps": 0.0,
@@ -262,6 +263,9 @@ class VisionWorker:
     def __init__(self):
         self.running = True
         self.cap = None
+        self.configured_source = 0
+        self.configured_camera_id = ""
+        self.configured_camera_name = "Camera 0"
         self.source = 0
         self.camera_id = ""
         self.camera_name = "Camera 0"
@@ -324,9 +328,12 @@ class VisionWorker:
                 if target:
                     raw_src = target.get("source", 0)
                     decrypted_src = unprotect_value(raw_src)
-                    self.source = int(decrypted_src) if str(decrypted_src).isdigit() else decrypted_src
-                    self.camera_id = target.get("id", sel_id or "")
-                    self.camera_name = target.get("name", "Camera")
+                    self.configured_source = int(decrypted_src) if str(decrypted_src).isdigit() else decrypted_src
+                    self.configured_camera_id = target.get("id", sel_id or "")
+                    self.configured_camera_name = target.get("name", "Camera")
+                    self.source = self.configured_source
+                    self.camera_id = self.configured_camera_id
+                    self.camera_name = self.configured_camera_name
                     self.camera_mode = target.get("mode", "Classroom (Indoor / Standard)")
                     self.zoom = float(target.get("zoom", 1.0))
                     if camera_id and cfg.get("selected") != camera_id:
@@ -388,29 +395,29 @@ class VisionWorker:
                             return True
                         else:
                             if isinstance(self.source, str):
-                                print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' returned no frames. Switching to local Webcam 0...")
+                                print(f"  [CAMERA FALLBACK] Stream '{self.configured_camera_name}' returned no frames. Switching to local Webcam 0 fallback...")
                                 try:
                                     self.cap.release()
                                 except Exception:
                                     pass
                                 self.cap = None
                                 self.source = 0
-                                self.camera_name = "Webcam 0 (Primary)"
+                                self.camera_name = "Webcam 0 (Fallback)"
                                 self.camera_id = "6889909d"
                                 continue
                             return True
                     else:
                         if self.source != 0:
-                            print(f"  [CAMERA FALLBACK] Stream '{self.camera_name}' unreachable. Switching to local Webcam 0...")
+                            print(f"  [CAMERA FALLBACK] Stream '{self.configured_camera_name}' unreachable. Switching to local Webcam 0 fallback...")
                             self.source = 0
-                            self.camera_name = "Webcam 0 (Primary)"
+                            self.camera_name = "Webcam 0 (Fallback)"
                             self.camera_id = "6889909d"
                             continue
                 except Exception as e:
                     print(f"[Camera Open Error] {e}")
                     if self.source != 0:
                         self.source = 0
-                        self.camera_name = "Webcam 0 (Primary)"
+                        self.camera_name = "Webcam 0 (Fallback)"
                         self.camera_id = "6889909d"
                         continue
             return False
@@ -468,7 +475,10 @@ class VisionWorker:
         return True
 
     def reconnect(self):
-        """Forces camera re-connection."""
+        """Forces camera re-connection to the configured source."""
+        self.source = self.configured_source
+        self.camera_name = self.configured_camera_name
+        self.camera_id = self.configured_camera_id
         return self._open_camera()
 
     def capture_snapshot(self):
@@ -513,9 +523,9 @@ class VisionWorker:
                                     pass
                             self.cap = None
                         if isinstance(self.source, str):
-                            print(f"  [CAMERA AUTOSWITCH] Stream disconnected. Switching to Webcam 0...")
+                            print(f"  [CAMERA AUTOSWITCH] Stream disconnected. Switching to Webcam 0 fallback...")
                             self.source = 0
-                            self.camera_name = "Webcam 0 (Primary)"
+                            self.camera_name = "Webcam 0 (Fallback)"
                             self.camera_id = "6889909d"
                             self._open_camera()
                         consecutive_failures = 0
@@ -720,13 +730,79 @@ class VisionWorker:
                             except Exception:
                                 pass
 
-                            # Log to security alerts JSON
+                            # Retain cooldown-limited "Stranger" CSV row for principal summary & attendance synchronization
+                            if now_ts - self.last_logged.get("Stranger", 0) > 30.0:
+                                self.last_logged["Stranger"] = now_ts
+                                ts_str = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
+                                try:
+                                    with open(LOG_FILE, "a", newline="", encoding="utf-8") as lf:
+                                        csv.writer(lf).writerow(["Stranger", demo_str, "0.0%", detected_emotion, ts_str, self.camera_name])
+                                except Exception:
+                                    pass
+
+                            # Log to security alerts JSON with recovery from malformed JSON and atomic replace
                             try:
                                 alert_file = os.path.join(LOGS_DIR, "security_alerts.json")
                                 alerts = []
                                 if os.path.exists(alert_file):
-                                    with open(alert_file, "r", encoding="utf-8") as af:
-                                        alerts = json.load(af)
+                                    try:
+                                        with open(alert_file, "r", encoding="utf-8") as af:
+                                            loaded = json.load(af)
+                                            if isinstance(loaded, list):
+                                                alerts = loaded
+                                            else:
+                                                raise ValueError("Root is not a list")
+                                    except Exception:
+                                        # Preserve damaged file for inspection and reset
+                                        try:
+                                            import shutil
+                                            shutil.copy2(alert_file, os.path.join(LOGS_DIR, f"security_alerts_corrupt_{int(time.time())}.json"))
+                                        except Exception:
+                                            pass
+                                        alerts = []
+
+                                delivery_status = "PENDING"
+                                # Asynchronously trigger siren pulse and WhatsApp dispatch
+                                try:
+                                    def _alert_async(snap_p, demo_s, emo_s, agitated):
+                                        try:
+                                            if os.name == "nt":
+                                                import winsound
+                                                freq = 2800 if agitated else 2000
+                                                for _ in range(3 if agitated else 2):
+                                                    winsound.Beep(freq, 250)
+                                                    time.sleep(0.08)
+                                        except Exception:
+                                            pass
+                                        try:
+                                            from school_hub import SchoolHub
+                                            hub = SchoolHub()
+                                            recipient = hub.s.get("whatsapp_staff") or hub.s.get("sms_recipient", "")
+                                            if recipient:
+                                                threat_tag = "🚨 HIGH THREAT (AGITATED)" if agitated else "⚠️ UNAUTHORIZED"
+                                                msg = (
+                                                    f"*[HawkVzon Security Alert]*\n"
+                                                    f"Status: {threat_tag} Intruder Detected!\n"
+                                                    f"Est. Demographics: {demo_s}\n"
+                                                    f"Observed State: {emo_s}\n"
+                                                    f"Time: {datetime.now().strftime('%Y-%m-%d %H:%M:%S')}\n"
+                                                    f"Immediate guard dispatch recommended."
+                                                )
+                                                hub.send_whatsapp(recipient, msg, media_path=snap_p)
+                                        except Exception:
+                                            pass
+
+                                    threading.Thread(target=_alert_async, args=(snap_path, demo_str, detected_emotion, is_agitated), daemon=True).start()
+                                    try:
+                                        from school_hub import SchoolHub
+                                        hub = SchoolHub()
+                                        recipient = hub.s.get("whatsapp_staff") or hub.s.get("sms_recipient", "")
+                                        delivery_status = "DISPATCHED" if recipient else "UNCONFIGURED"
+                                    except Exception:
+                                        delivery_status = "FAILED"
+                                except Exception:
+                                    delivery_status = "FAILED"
+
                                 alerts.append({
                                     "timestamp": datetime.now().strftime("%Y-%m-%d %H:%M:%S"),
                                     "event": "INTRUDER_DETECTED",
@@ -734,12 +810,24 @@ class VisionWorker:
                                     "estimated_demographics": demo_str,
                                     "emotion_state": detected_emotion,
                                     "camera": self.camera_name,
-                                    "status": "DISPATCHED"
+                                    "status": delivery_status
                                 })
-                                with open(alert_file, "w", encoding="utf-8") as af:
+                                # Atomic replacement
+                                tmp_alert_file = alert_file + ".tmp"
+                                with open(tmp_alert_file, "w", encoding="utf-8") as af:
                                     json.dump(alerts[-100:], af, indent=2)
+                                os.replace(tmp_alert_file, alert_file)
                             except Exception:
                                 pass
+
+                    # Append completed face record for both Fast-Path and Deep-Threat branches
+                    new_faces.append({
+                        "box": (l, t, r, b),
+                        "color": color,
+                        "label": label_text,
+                        "name": name,
+                        "emotion": emotion_str
+                    })
 
                 with self.ai_lock:
                     self.cached_faces = new_faces
@@ -1090,9 +1178,12 @@ class CommandCenterHandler(BaseHTTPRequestHandler):
 
         elif path == "/api/saas/mode":
             mode_id = data.get("mode", "campus")
-            cfg = load_saas_config()
-            cfg["active_vertical"] = mode_id
-            save_saas_config(cfg)
+            with saas_config_lock:
+                cfg = load_saas_config()
+                cfg["active_vertical"] = mode_id
+                if not save_saas_config(cfg):
+                    self.send_json({"success": False, "error": "Failed to persist SaaS configuration"}, code=500)
+                    return
             if vision_worker:
                 mode_names = {
                     "campus": "Classroom (Indoor / Standard)",
@@ -1104,18 +1195,21 @@ class CommandCenterHandler(BaseHTTPRequestHandler):
 
         elif path == "/api/saas/subscription":
             new_plan = data.get("plan", "pro")
-            cfg = load_saas_config()
-            cfg["plan"] = new_plan
-            plan_prices = {"starter": 1499, "pro": 2999, "enterprise": 4999}
-            plan_labels = {
-                "starter": "Starter Tier (Active)",
-                "pro": "Enterprise Pro (Active)",
-                "enterprise": "Unlimited Enterprise (Active)"
-            }
-            cfg["mrr_inr"] = plan_prices.get(new_plan, 2999) * 10
-            cfg["plan_label"] = plan_labels.get(new_plan, "Enterprise Pro (Active)")
-            cfg["renewal_days"] = 30
-            save_saas_config(cfg)
+            with saas_config_lock:
+                cfg = load_saas_config()
+                cfg["plan"] = new_plan
+                plan_prices = {"starter": 1499, "pro": 2999, "enterprise": 4999}
+                plan_labels = {
+                    "starter": "Starter Tier (Active)",
+                    "pro": "Enterprise Pro (Active)",
+                    "enterprise": "Unlimited Enterprise (Active)"
+                }
+                cfg["mrr_inr"] = plan_prices.get(new_plan, 2999)
+                cfg["plan_label"] = plan_labels.get(new_plan, "Enterprise Pro (Active)")
+                cfg["renewal_days"] = 30
+                if not save_saas_config(cfg):
+                    self.send_json({"success": False, "error": "Failed to persist SaaS configuration"}, code=500)
+                    return
             self.send_json({"success": True, "plan": new_plan, "config": cfg})
         else:
             self.send_error(404, "API endpoint not found")

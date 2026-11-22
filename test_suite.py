@@ -338,10 +338,13 @@ class TestFaceEmotionSystem(unittest.TestCase):
         print(f"  [PASS] SaaS Multi-Tenant Architecture & 3 Enterprise Verticals verified (Tenant: {cfg.get('org_name')})")
 
     def test_13_silhouette_segmentation(self):
-        """Test Real-time Edge Silhouette & Contour Segmentation Engine (<10ms)."""
+        """Test Real-time Edge Silhouette & Contour Segmentation Engine (<10ms) and face association."""
         from silhouette_segmenter import SilhouetteSegmenter
         seg = SilhouetteSegmenter()
         dummy = np.zeros((720, 1280, 3), dtype=np.uint8)
+        # Add large disconnected background object that should NOT be selected
+        cv2.rectangle(dummy, (50, 50), (450, 650), (240, 240, 240), -1)
+        # Add person face & body at (520..680)
         cv2.circle(dummy, (600, 300), 80, (200, 180, 150), -1)
         cv2.rectangle(dummy, (520, 350), (680, 600), (80, 50, 40), -1)
 
@@ -352,6 +355,8 @@ class TestFaceEmotionSystem(unittest.TestCase):
         self.assertIsNotNone(cnt_pts, "Should extract contour points")
         self.assertIsNotNone(mask, "Should extract binary mask")
         self.assertIsNotNone(cutout, "Should extract cutout")
+        # Ensure contour is associated with person (x-coordinates > 480), not background (<450)
+        self.assertTrue(np.all(cnt_pts[:, 0, 0] >= 480), "Should select contour around face, not disconnected background object")
         self.assertLess(latency_ms, 35.0, "Segmentation should execute under 35ms on CPU")
 
         # Verify overlay rendering

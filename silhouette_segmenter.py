@@ -65,8 +65,27 @@ class SilhouetteSegmenter:
         if not contours:
             return None, None, None
 
-        # Select largest contour corresponding to subject body
-        main_contour = max(contours, key=cv2.contourArea)
+        # Select contour associated with the detected face region (avoid selecting disconnected background objects)
+        face_cx, face_cy = (l + r) // 2 - x1, (t + b) // 2 - y1
+        matching_contours = [
+            c for c in contours
+            if cv2.pointPolygonTest(c, (float(face_cx), float(face_cy)), False) >= 0
+        ]
+
+        if matching_contours:
+            main_contour = max(matching_contours, key=cv2.contourArea)
+        else:
+            # Fallback: check if any contour overlaps with face bounding box in ROI coordinates
+            face_roi_box = (l - x1, t - y1, r - x1, b - y1)
+            overlapping = []
+            for c in contours:
+                bx, by, bw, bh = cv2.boundingRect(c)
+                if not (bx + bw < face_roi_box[0] or bx > face_roi_box[2] or by + bh < face_roi_box[1] or by > face_roi_box[3]):
+                    overlapping.append(c)
+            if overlapping:
+                main_contour = max(overlapping, key=cv2.contourArea)
+            else:
+                return None, None, None
 
         # Translate contour points to original full-frame coordinates
         full_contour = main_contour.copy()
