@@ -1,0 +1,1060 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>FactoryPulse AI — Smart Industrial Workforce, Production & Safety Platform</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <style>
+    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
+    
+    body {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      background-color: #070b14;
+      color: #f1f5f9;
+    }
+    
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+
+    .glow-cyan {
+      box-shadow: 0 0 25px -5px rgba(6, 182, 212, 0.25);
+    }
+
+    .glow-red {
+      box-shadow: 0 0 35px 0px rgba(239, 68, 68, 0.4);
+    }
+
+    .glow-green {
+      box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
+    }
+
+    /* Custom scrollbar */
+    ::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+
+    /* Pulse animation */
+    @keyframes siren {
+      0%, 100% { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(239, 68, 68, 0.8); }
+      50% { background-color: rgba(239, 68, 68, 0.05); border-color: rgba(239, 68, 68, 0.3); }
+    }
+    .siren-active {
+      animation: siren 1s infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black">
+
+  <!-- TOP STATUS BAR -->
+  <header class="border-b border-slate-800/80 bg-slate-900/60 backdrop-blur-md sticky top-0 z-50 px-6 py-3">
+    <div class="flex flex-wrap items-center justify-between gap-4">
+      
+      <!-- BRAND & LOCATION -->
+      <div class="flex items-center space-x-3">
+        <div class="h-10 w-10 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+          <i class="fa-solid fa-industry text-slate-950 text-lg"></i>
+        </div>
+        <div>
+          <div class="flex items-center space-x-2">
+            <h1 class="text-lg font-extrabold tracking-tight text-white flex items-center gap-2">
+              FactoryPulse <span class="text-cyan-400 font-normal text-xs uppercase px-2 py-0.5 rounded-full bg-cyan-950/80 border border-cyan-800/60">AI Edge</span>
+            </h1>
+            <span class="text-xs text-slate-400">by HawkVzon</span>
+          </div>
+          <p class="text-xs text-slate-400 flex items-center gap-1.5">
+            <i class="fa-solid fa-location-dot text-rose-500"></i> Plant Unit #04 · Tarapur MIDC, Boisar
+          </p>
+        </div>
+      </div>
+
+      <!-- WORKFLOW STEPPER BADGE -->
+      <div class="hidden lg:flex items-center bg-slate-950/70 border border-slate-800 rounded-lg p-1 text-xs">
+        <span class="px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 font-semibold border border-cyan-500/30 flex items-center gap-1.5">
+          <span class="h-2 w-2 rounded-full bg-cyan-400 animate-pulse"></span> Stage 4: Monitor & Protect
+        </span>
+        <span class="text-slate-500 px-2">|</span>
+        <span class="text-slate-400">Shift A (08:00 - 16:30)</span>
+      </div>
+
+      <!-- REAL-TIME METRICS & CLOCK -->
+      <div class="flex items-center space-x-6 text-xs">
+        <div class="text-right">
+          <div class="text-slate-400">OVERALL OEE</div>
+          <div class="text-sm font-bold text-emerald-400 mono">88.4% <i class="fa-solid fa-arrow-trend-up text-xs"></i></div>
+        </div>
+        <div class="text-right">
+          <div class="text-slate-400">SAFETY COMPLIANCE</div>
+          <div class="text-sm font-bold text-cyan-400 mono" id="safety-score-top">99.8%</div>
+        </div>
+        <div class="border-l border-slate-800 pl-4 text-right">
+          <div class="text-slate-400">LIVE SYSTEM TIME</div>
+          <div class="text-sm font-bold text-white mono" id="live-clock">--:--:--</div>
+        </div>
+      </div>
+
+    </div>
+  </header>
+
+  <!-- EMERGENCY ALERT BANNER (HIDDEN INITIALLY) -->
+  <div id="emergency-banner" class="hidden bg-rose-950/80 border-y border-rose-500/80 px-6 py-2.5 text-rose-200 flex items-center justify-between text-xs font-semibold backdrop-blur-md">
+    <div class="flex items-center gap-3">
+      <span class="px-2 py-0.5 rounded bg-rose-500 text-black font-extrabold animate-pulse">CRITICAL HAZARD</span>
+      <span id="emergency-msg">Zone 2: Operator detected without Safety Helmet in high-risk stamping perimeter!</span>
+    </div>
+    <div class="flex items-center gap-3">
+      <button onclick="dismissHazard()" class="px-3 py-1 bg-rose-600 hover:bg-rose-500 text-white rounded text-xs transition">Acknowledge & Mute Siren</button>
+    </div>
+  </div>
+
+  <!-- MAIN DASHBOARD CONTENT -->
+  <main class="flex-1 p-6 space-y-6 max-w-[1700px] w-full mx-auto">
+
+    <!-- 6 MANDATORY MANAGEMENT QUESTIONS GRID -->
+    <div>
+      <div class="flex items-center justify-between mb-3">
+        <h2 class="text-sm font-bold tracking-wider uppercase text-slate-400 flex items-center gap-2">
+          <i class="fa-solid fa-table-cells-large text-cyan-400"></i> The 6 Mandatory Management Questions (Live Engine)
+        </h2>
+        <span class="text-xs text-slate-500 mono">Refresh Rate: 33ms (30 FPS Stream Synchronized)</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6 gap-3.5">
+        
+        <!-- CARD 1: WHO IS WORKING -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#1</span>
+              <span class="text-slate-400 text-[11px]">ACTIVE WORKFORCE</span>
+            </div>
+            <div class="text-2xl font-black text-white mono mb-1" id="active-workforce-count">42 <span class="text-xs font-normal text-slate-400">/ 45 Logged</span></div>
+            <p class="text-xs text-slate-400 leading-tight">Zero-screen crowd attendance logged at Gate A via <strong>HawkVzon Vision</strong>.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-emerald-400 flex items-center gap-1"><i class="fa-solid fa-circle-check text-[9px]"></i> 93.3% Present</span>
+            <span class="text-slate-500">3 Late / 0 Absent</span>
+          </div>
+        </div>
+
+        <!-- CARD 2: WHICH MACHINE RUNNING/IDLE -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition" id="card-machine-status">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#2</span>
+              <span class="text-slate-400 text-[11px]">MACHINE STATUS</span>
+            </div>
+            <div class="text-2xl font-black text-emerald-400 mono mb-1" id="machine-summary-text">3 / 4 RUNNING</div>
+            <p class="text-xs text-slate-400 leading-tight">Line 1 CNC: Run · Line 2 Press: Run · Line 3 Lathe: Idle</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Load: 84%</span>
+            <span class="text-amber-400 flex items-center gap-1" id="machine-fault-indicator"><i class="fa-solid fa-circle text-[8px]"></i> 1 Idle (Tooling)</span>
+          </div>
+        </div>
+
+        <!-- CARD 3: CURRENT PRODUCT / BATCH -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#3</span>
+              <span class="text-slate-400 text-[11px]">ACTIVE BATCH</span>
+            </div>
+            <div class="text-xl font-bold text-white mono mb-1 truncate">#BP-904-AUTO</div>
+            <p class="text-xs text-slate-400 leading-tight">High-Pressure Flange Mounts (Grade SS-316 Automotive)</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Cycle: 42s/pc</span>
+            <span class="text-cyan-400 mono">Shift Goal: 1,200</span>
+          </div>
+        </div>
+
+        <!-- CARD 4: HOW MUCH OUTPUT VS TARGET -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#4</span>
+              <span class="text-slate-400 text-[11px]">OUTPUT VS TARGET</span>
+            </div>
+            <div class="flex items-baseline justify-between">
+              <div class="text-2xl font-black text-white mono" id="output-counter">890</div>
+              <div class="text-xs font-semibold text-emerald-400 mono" id="output-pct">74.2%</div>
+            </div>
+            <div class="w-full bg-slate-800 h-1.5 rounded-full mt-2 overflow-hidden">
+              <div class="bg-gradient-to-r from-cyan-500 to-emerald-400 h-full rounded-full transition-all duration-500" style="width: 74.2%" id="output-progress-bar"></div>
+            </div>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">ETA: 16:15 PM</span>
+            <span class="text-rose-400">Rejects: 1.1% (10 pcs)</span>
+          </div>
+        </div>
+
+        <!-- CARD 5: ACTIVE SAFETY HAZARD -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition" id="card-safety">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#5</span>
+              <span class="text-slate-400 text-[11px]">ACTIVE SAFETY HAZARD</span>
+            </div>
+            <div class="text-lg font-bold text-emerald-400 flex items-center gap-1.5 mono mb-1" id="safety-status-text">
+              <i class="fa-solid fa-shield-halved"></i> NOMINAL
+            </div>
+            <p class="text-xs text-slate-400 leading-tight" id="safety-detail-text">All zones 100% compliant. Optical perimeter clean.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">PPE Scan: Active</span>
+            <span class="text-emerald-400 mono" id="safety-badge">0 Violations</span>
+          </div>
+        </div>
+
+        <!-- CARD 6: WHICH MACHINE NEEDS MAINTENANCE -->
+        <div class="bg-slate-900/80 border border-slate-800/80 rounded-xl p-4 flex flex-col justify-between hover:border-slate-700 transition" id="card-maintenance">
+          <div>
+            <div class="flex items-center justify-between text-xs mb-2">
+              <span class="px-2 py-0.5 rounded bg-slate-800 text-cyan-400 font-bold mono">#6</span>
+              <span class="text-slate-400 text-[11px]">NEXT MAINTENANCE</span>
+            </div>
+            <div class="text-lg font-bold text-amber-400 mono mb-1" id="maint-machine-title">Hydraulic Press #02</div>
+            <p class="text-xs text-slate-400 leading-tight" id="maint-detail-text">Bearing vibration RMS: 3.8 mm/s. Safe window: 48h.</p>
+          </div>
+          <div class="mt-3 pt-2 border-t border-slate-800/60 flex items-center justify-between text-[11px]">
+            <span class="text-slate-400">Ticket #PM-882</span>
+            <span class="text-amber-400 mono">Scheduled</span>
+          </div>
+        </div>
+
+      </div>
+    </div>
+
+    <!-- MAIN TWO-COLUMN SPLIT: HAWKVZON COMPUTER VISION & SHOP FLOOR CONTROL -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN: HAWKVZON REAL-TIME COMPUTER VISION SIMULATOR (7 COLS) -->
+      <div class="lg:col-span-7 bg-slate-900/80 border border-slate-800 rounded-2xl p-5 flex flex-col justify-between space-y-4 glow-cyan">
+        
+        <div class="flex items-center justify-between">
+          <div class="flex items-center space-x-2.5">
+            <span class="flex h-3 w-3 relative">
+              <span class="animate-ping absolute inline-flex h-full w-full rounded-full bg-rose-400 opacity-75"></span>
+              <span class="relative inline-flex rounded-full h-3 w-3 bg-rose-500"></span>
+            </span>
+            <h3 class="font-bold text-sm text-white flex items-center gap-2">
+              HawkVzon Edge Optical Feed · Camera 03 (Stamping Line & Gate B)
+            </h3>
+          </div>
+          <div class="flex items-center space-x-2 text-xs mono">
+            <span class="px-2 py-0.5 bg-slate-800 text-cyan-400 rounded border border-slate-700">30.2 FPS</span>
+            <span class="px-2 py-0.5 bg-slate-800 text-emerald-400 rounded border border-slate-700">AES-128 ON-PREM</span>
+          </div>
+        </div>
+
+        <!-- CAMERA CANVAS -->
+        <div class="relative w-full aspect-video bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
+          <canvas id="cctv-canvas" class="w-full h-full object-cover"></canvas>
+          
+          <!-- OVERLAY TELEMETRY -->
+          <div class="absolute top-3 left-3 bg-slate-950/80 backdrop-blur px-2.5 py-1.5 rounded border border-slate-800 text-[11px] mono text-slate-300 space-y-0.5">
+            <div>CAM-ID: RTSP://192.168.1.104:554/live</div>
+            <div>DETECTION MODEL: HawkVzon-FACS-PPE v2.4</div>
+            <div>LATENCY: 14.2ms | CONF: 98.4%</div>
+          </div>
+
+          <div class="absolute top-3 right-3 bg-slate-950/80 backdrop-blur px-2.5 py-1.5 rounded border border-slate-800 text-[11px] mono text-right space-y-0.5">
+            <div class="text-emerald-400">● PERIMETER: ARMED</div>
+            <div class="text-cyan-400">● WATCHDOG: ACTIVE</div>
+          </div>
+
+          <!-- OPTICAL PERIMETER STATUS CALLOUT -->
+          <div id="cctv-alert-overlay" class="hidden absolute bottom-3 inset-x-3 bg-rose-950/90 border border-rose-500 rounded p-2.5 text-center text-xs font-bold text-rose-200 backdrop-blur animate-bounce">
+            ⚠️ WARNING: OPERATOR DETECTED INSIDE ROBOTIC PINCH-ZONE WITHOUT SAFETY HELMET!
+          </div>
+        </div>
+
+        <!-- LIVE CROWD BIOMETRIC TRANSIT STREAM -->
+        <div class="bg-slate-950/60 rounded-xl p-3 border border-slate-800/80 text-xs">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-slate-400 font-semibold uppercase tracking-wider text-[11px]">
+              <i class="fa-solid fa-users-viewfinder text-cyan-400 mr-1"></i> HawkVzon Instant Shift Attendance Stream (Zero-Screen Gate Logs)
+            </span>
+            <span class="text-slate-500 mono text-[10px]">Sub-millisecond Vector Matches</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-2" id="live-attendance-pills">
+            <div class="bg-slate-900 border border-slate-800 p-2 rounded flex items-center space-x-2.5">
+              <div class="h-8 w-8 rounded-full bg-cyan-900/60 border border-cyan-500/40 flex items-center justify-center font-bold text-cyan-300 text-xs">AD</div>
+              <div class="truncate">
+                <div class="text-white font-medium truncate">Abhijeet Dubey</div>
+                <div class="text-[10px] text-emerald-400 mono">Shift Sup · In: 07:54 AM</div>
+              </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-2 rounded flex items-center space-x-2.5">
+              <div class="h-8 w-8 rounded-full bg-blue-900/60 border border-blue-500/40 flex items-center justify-center font-bold text-blue-300 text-xs">SP</div>
+              <div class="truncate">
+                <div class="text-white font-medium truncate">Shiva Pandey</div>
+                <div class="text-[10px] text-emerald-400 mono">Safety Officer · In: 07:58 AM</div>
+              </div>
+            </div>
+            <div class="bg-slate-900 border border-slate-800 p-2 rounded flex items-center space-x-2.5">
+              <div class="h-8 w-8 rounded-full bg-purple-900/60 border border-purple-500/40 flex items-center justify-center font-bold text-purple-300 text-xs">KS</div>
+              <div class="truncate">
+                <div class="text-white font-medium truncate">Keval Shinde</div>
+                <div class="text-[10px] text-emerald-400 mono">IoT Lead · In: 08:01 AM</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: SHOP FLOOR PRODUCTION & MACHINE TELEMETRY (5 COLS) -->
+      <div class="lg:col-span-5 space-y-4">
+        
+        <!-- MACHINE WORKSTATIONS -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-4">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-white flex items-center gap-2">
+              <i class="fa-solid fa-gears text-cyan-400"></i> Workstations & Assembly Lines
+            </h3>
+            <span class="text-xs text-slate-400">Line 4 Central Bay</span>
+          </div>
+
+          <div class="space-y-2.5" id="machine-list">
+            
+            <!-- MACHINE 1 -->
+            <div class="bg-slate-950/70 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="h-9 w-9 rounded-lg bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                  <i class="fa-solid fa-bolt"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white">CNC Milling Center #04</div>
+                  <div class="text-[11px] text-slate-400">Operator: Rajesh Kumar · Batch #BP-904</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">RUNNING</span>
+                <div class="text-[10px] text-slate-400 mono mt-0.5">Load: 94% · 380 RPM</div>
+              </div>
+            </div>
+
+            <!-- MACHINE 2 -->
+            <div class="bg-slate-950/70 border border-slate-800 p-3 rounded-xl flex items-center justify-between" id="row-press-2">
+              <div class="flex items-center space-x-3">
+                <div class="h-9 w-9 rounded-lg bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center text-emerald-400" id="press-icon-box">
+                  <i class="fa-solid fa-compress" id="press-icon"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white">Hydraulic Stamping Press #02</div>
+                  <div class="text-[11px] text-slate-400">Operator: Amit Verma · Forming Bay</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30" id="press-status-badge">RUNNING</span>
+                <div class="text-[10px] text-slate-400 mono mt-0.5" id="press-vib-text">Vib: 3.8 mm/s · 64°C</div>
+              </div>
+            </div>
+
+            <!-- MACHINE 3 -->
+            <div class="bg-slate-950/70 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="h-9 w-9 rounded-lg bg-amber-950/60 border border-amber-500/40 flex items-center justify-center text-amber-400">
+                  <i class="fa-solid fa-pause"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white">Precision Lathe Machine #01</div>
+                  <div class="text-[11px] text-slate-400">Standby Operator · Tool Change</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-amber-500/10 text-amber-400 border border-amber-500/30">IDLE</span>
+                <div class="text-[10px] text-slate-400 mono mt-0.5">Downtime: 18m</div>
+              </div>
+            </div>
+
+            <!-- MACHINE 4 -->
+            <div class="bg-slate-950/70 border border-slate-800 p-3 rounded-xl flex items-center justify-between">
+              <div class="flex items-center space-x-3">
+                <div class="h-9 w-9 rounded-lg bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
+                  <i class="fa-solid fa-robot"></i>
+                </div>
+                <div>
+                  <div class="text-xs font-bold text-white">Robotic Weld Cell #03</div>
+                  <div class="text-[11px] text-slate-400">Automated Seam Welding Cell</div>
+                </div>
+              </div>
+              <div class="text-right">
+                <span class="px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30">RUNNING</span>
+                <div class="text-[10px] text-slate-400 mono mt-0.5">Auto-Cycle #412</div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <!-- PREDICTIVE VIBRATION & IOT HEALTH RADAR -->
+        <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-5 space-y-3">
+          <div class="flex items-center justify-between">
+            <h3 class="font-bold text-sm text-white flex items-center gap-2">
+              <i class="fa-solid fa-wave-square text-cyan-400"></i> Predictive Maintenance Telemetry (IoT)
+            </h3>
+            <span class="text-xs text-slate-400 mono">Sensor Hub #TB-4</span>
+          </div>
+
+          <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 space-y-2">
+            <div class="flex justify-between text-xs">
+              <span class="text-slate-400">Stamping Press #02 Bearing Vibration:</span>
+              <span class="font-bold text-amber-400 mono" id="vib-gauge-val">3.82 mm/s RMS</span>
+            </div>
+            <div class="w-full bg-slate-800 h-2 rounded-full overflow-hidden">
+              <div class="h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-300" id="vib-gauge-bar" style="width: 63%"></div>
+            </div>
+            <div class="flex justify-between text-[10px] text-slate-500 mono">
+              <span>0.0 (Normal)</span>
+              <span>4.2 (Warning Trigger)</span>
+              <span>6.0 (Trip Hazard)</span>
+            </div>
+          </div>
+
+          <!-- COMPARISON BOX FOR JURY -->
+          <div class="bg-slate-950/40 p-3 rounded-xl border border-slate-800/60 text-[11px] text-slate-300 space-y-1">
+            <div class="font-bold text-cyan-400 flex items-center gap-1.5">
+              <i class="fa-solid fa-lightbulb"></i> Why FactoryPulse Beats Traditional MES:
+            </div>
+            <p class="text-slate-400 leading-snug">
+              Traditional MES requires costly manual operator data entry. FactoryPulse uses HawkVzon 30 FPS edge vision + IoT vibration to automate attendance, PPE, and downtime prevention out-of-the-box.
+            </p>
+          </div>
+        </div>
+
+      </div>
+
+    </div>
+
+    <!-- 10-STAGE WORKFLOW INTERACTIVE STEPPER -->
+    <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h4 class="text-xs font-bold text-slate-400 tracking-wider uppercase flex items-center gap-2">
+          <i class="fa-solid fa-arrows-split-up-and-left text-cyan-400"></i> Full 10-Stage Industrial Workflow Pipeline (End-to-End Demo Journey)
+        </h4>
+        <div class="flex items-center gap-2">
+          <button onclick="toggleWorkflowTour()" id="tour-btn" class="px-3 py-1 bg-cyan-950/80 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-500/40 text-xs font-semibold flex items-center gap-1.5 transition">
+            <i class="fa-solid fa-play text-[10px]" id="tour-icon"></i> <span id="tour-text">Play End-to-End Tour</span>
+          </button>
+          <span class="text-xs text-slate-500">Click any step or play tour</span>
+        </div>
+      </div>
+
+      <div class="grid grid-cols-2 md:grid-cols-5 lg:grid-cols-10 gap-2 text-center text-xs">
+        
+        <button onclick="setWorkflowStep(1)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-1">
+          <div class="font-bold text-cyan-400">1. Setup</div>
+          <div class="text-[10px] text-slate-500 truncate">Plant Hierarchy</div>
+        </button>
+
+        <button onclick="setWorkflowStep(2)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-2">
+          <div class="font-bold text-cyan-400">2. Register</div>
+          <div class="text-[10px] text-slate-500 truncate">Skills & Machines</div>
+        </button>
+
+        <button onclick="setWorkflowStep(3)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-3">
+          <div class="font-bold text-cyan-400">3. Plan</div>
+          <div class="text-[10px] text-slate-500 truncate">Shift Rostering</div>
+        </button>
+
+        <button onclick="setWorkflowStep(4)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-4">
+          <div class="font-bold text-cyan-400">4. Allocate</div>
+          <div class="text-[10px] text-slate-500 truncate">Worker-to-Machine</div>
+        </button>
+
+        <button onclick="setWorkflowStep(5)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-5">
+          <div class="font-bold text-cyan-400">5. Produce</div>
+          <div class="text-[10px] text-slate-500 truncate">HawkVzon In-Check</div>
+        </button>
+
+        <button onclick="setWorkflowStep(6)" class="workflow-btn p-2 rounded-lg bg-cyan-950/70 border border-cyan-500/60 shadow-lg shadow-cyan-500/20" id="wf-6">
+          <div class="font-bold text-cyan-300">6. Monitor</div>
+          <div class="text-[10px] text-cyan-400 truncate">Active Line Run</div>
+        </button>
+
+        <button onclick="setWorkflowStep(7)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-7">
+          <div class="font-bold text-cyan-400">7. Safety</div>
+          <div class="text-[10px] text-slate-500 truncate">PPE & Perimeter</div>
+        </button>
+
+        <button onclick="setWorkflowStep(8)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-8">
+          <div class="font-bold text-cyan-400">8. Detect</div>
+          <div class="text-[10px] text-slate-500 truncate">Vibration Sensor</div>
+        </button>
+
+        <button onclick="setWorkflowStep(9)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-9">
+          <div class="font-bold text-cyan-400">9. Maintain</div>
+          <div class="text-[10px] text-slate-500 truncate">Auto-Ticketing</div>
+        </button>
+
+        <button onclick="setWorkflowStep(10)" class="workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition" id="wf-10">
+          <div class="font-bold text-cyan-400">10. Review</div>
+          <div class="text-[10px] text-slate-500 truncate">OEE & Analytics</div>
+        </button>
+
+      </div>
+
+      <!-- DYNAMIC WORKFLOW STAGE DETAIL CARD -->
+      <div id="wf-detail-box" class="bg-slate-950/90 border border-slate-800/80 rounded-xl p-3.5 flex flex-wrap items-center justify-between gap-3 text-xs">
+        <div class="flex items-center space-x-3">
+          <div class="h-8 w-8 rounded-lg bg-cyan-950 border border-cyan-500/40 flex items-center justify-center font-bold text-cyan-300" id="wf-step-num-icon">
+            6
+          </div>
+          <div>
+            <div class="font-bold text-white flex items-center gap-2" id="wf-detail-title">
+              Stage 6: Monitor Line & Real-Time Production Velocity
+            </div>
+            <p class="text-slate-400 text-[11px]" id="wf-detail-desc">
+              Synchronous tracking of cycle speed, output yield (890 / 1,200 pcs, 74.2%), and low reject rate (1.1%). Projected completion: 16:15 PM.
+            </p>
+          </div>
+        </div>
+        <div>
+          <span class="px-2.5 py-1 rounded bg-cyan-500/10 text-cyan-400 font-semibold border border-cyan-500/30 mono text-[11px]" id="wf-detail-badge">
+            ● Active Ingestion Stream
+          </span>
+        </div>
+      </div>
+
+    </div>
+
+  </main>
+
+  <!-- BOTTOM DEMO TRIGGER CONTROLLER (FOR VIDEO PITCH RECORDING) -->
+  <footer class="border-t border-slate-800 bg-slate-950/95 sticky bottom-0 z-50 px-6 py-3.5 backdrop-blur-md">
+    <div class="max-w-[1700px] mx-auto flex flex-wrap items-center justify-between gap-4">
+      
+      <div class="flex items-center space-x-2">
+        <span class="text-xs font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+          <i class="fa-solid fa-gamepad text-cyan-400"></i> Video Presentation Demo Triggers:
+        </span>
+      </div>
+
+      <!-- INTERACTIVE DEMO BUTTONS -->
+      <div class="flex flex-wrap items-center gap-2.5">
+        
+        <button onclick="resetNormalState()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg text-xs font-semibold border border-slate-700 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-rotate-left"></i> Reset Nominal State
+        </button>
+
+        <button onclick="triggerPpeViolation()" class="px-3.5 py-2 bg-rose-950/80 hover:bg-rose-900 text-rose-200 rounded-lg text-xs font-semibold border border-rose-600/60 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-triangle-exclamation text-rose-400"></i> Simulate PPE Violation
+        </button>
+
+        <button onclick="triggerVibrationAnomaly()" class="px-3.5 py-2 bg-amber-950/80 hover:bg-amber-900 text-amber-200 rounded-lg text-xs font-semibold border border-amber-600/60 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-wave-square text-amber-400"></i> Simulate Machine Vibration Fault
+        </button>
+
+        <button onclick="triggerEmergencyKillSwitch()" class="px-4 py-2 bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white rounded-lg text-xs font-bold shadow-lg shadow-rose-900/40 transition flex items-center gap-1.5">
+          <i class="fa-solid fa-power-off"></i> EMERGENCY KILL SWITCH
+        </button>
+
+        <button onclick="showWhatsappModal()" class="px-3.5 py-2 bg-emerald-950/80 hover:bg-emerald-900 text-emerald-200 rounded-lg text-xs font-semibold border border-emerald-600/60 transition flex items-center gap-1.5">
+          <i class="fa-brands fa-whatsapp text-emerald-400"></i> WhatsApp Report
+        </button>
+
+        <button onclick="showMesModal()" class="px-3.5 py-2 bg-cyan-950/80 hover:bg-cyan-900 text-cyan-200 rounded-lg text-xs font-semibold border border-cyan-500/50 transition flex items-center gap-1.5 shadow-lg shadow-cyan-950/50">
+          <i class="fa-solid fa-code-compare text-cyan-400"></i> MES vs FactoryPulse
+        </button>
+
+      </div>
+
+    </div>
+  </footer>
+
+  <!-- TRADITIONAL MES VS FACTORYPULSE COMPARISON MODAL -->
+  <div id="mes-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full p-6 space-y-5 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center space-x-3">
+          <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-slate-950 font-bold text-sm">
+            <i class="fa-solid fa-scale-balanced text-lg"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-base text-white flex items-center gap-2">
+              FactoryPulse vs. Traditional MES Architecture
+              <span class="text-cyan-400 font-mono text-xs uppercase px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-800">Direct Comparison</span>
+            </h4>
+            <p class="text-xs text-slate-400">Why legacy Manufacturing Execution Systems fail modern high-speed plant floors</p>
+          </div>
+        </div>
+        <button onclick="closeMesModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark text-lg"></i></button>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left text-xs border-collapse">
+          <thead>
+            <tr class="border-b border-slate-800 text-slate-400 mono">
+              <th class="py-2.5 px-3">Operational Capability</th>
+              <th class="py-2.5 px-3 text-rose-400">Traditional Legacy MES</th>
+              <th class="py-2.5 px-3 text-cyan-400 bg-cyan-950/30 border-x border-cyan-800/40">HawkVzon FactoryPulse AI</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-slate-800/60 text-slate-300">
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-white">Workforce Data Entry</td>
+              <td class="py-2.5 px-3 text-slate-400">Manual barcode scans, paper tally sheets, badge punch queues</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-300 bg-cyan-950/20 border-x border-cyan-800/30">100% Zero-Touch 30 FPS crowd facial recognition at plant gates</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-white">Safety & PPE Enforcement</td>
+              <td class="py-2.5 px-3 text-slate-400">Post-accident paper logs, weekly manual audits, walkie-talkies</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-300 bg-cyan-950/20 border-x border-cyan-800/30">14.2ms real-time optical perimeter fence + auto-buzzer & Kill Switch</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-white">Machine Health & Maintenance</td>
+              <td class="py-2.5 px-3 text-slate-400">Reactive repairs after bearing seizure or catastrophic breakdown</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-300 bg-cyan-950/20 border-x border-cyan-800/30">IoT predictive vibration FFT telemetry with 48h early warning window</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-white">Management Visibility</td>
+              <td class="py-2.5 px-3 text-slate-400">Complex desktop software, disconnected Excel spreadsheets, delayed EOD reports</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-300 bg-cyan-950/20 border-x border-cyan-800/30">Single-pane live dashboard + autonomous instant WhatsApp briefings</td>
+            </tr>
+            <tr>
+              <td class="py-2.5 px-3 font-semibold text-white">Hardware Capital Cost</td>
+              <td class="py-2.5 px-3 text-slate-400">Heavy capital expense (proprietary terminals, RFID turnstiles, PLC licenses)</td>
+              <td class="py-2.5 px-3 font-medium text-emerald-300 bg-cyan-950/20 border-x border-cyan-800/30">Software-defined Edge AI running on existing CCTV cameras + budget edge PC</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="flex items-center justify-between pt-2 border-t border-slate-800 text-xs">
+        <span class="text-slate-400">DPDP Act 2023 Compliant · On-Premise AES-128 Biometric Vault</span>
+        <button onclick="closeMesModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white font-semibold rounded-lg transition">Close Comparison</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHATSAPP SUMMARY MODAL -->
+  <div id="whatsapp-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <div class="flex items-center space-x-2.5">
+          <div class="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center text-slate-950 font-bold text-sm">
+            <i class="fa-brands fa-whatsapp text-lg"></i>
+          </div>
+          <div>
+            <h4 class="font-bold text-sm text-white">FactoryPulse Autonomous Briefing</h4>
+            <p class="text-[11px] text-slate-400">Auto-sent to Plant General Manager</p>
+          </div>
+        </div>
+        <button onclick="closeWhatsappModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs mono text-slate-300 space-y-2 leading-relaxed">
+        <div class="text-emerald-400 font-bold">🏭 TARAPUR PLANT #04 SHIFT-A BRIEFING</div>
+        <div class="text-slate-400 text-[10px]">TIMESTAMP: Today 16:30 PM</div>
+        <hr class="border-slate-800 my-1">
+        <div>• <strong>Active Workforce:</strong> 42/45 present (HawkVzon Vision 30 FPS). Zero turnstile bottlenecks.</div>
+        <div>• <strong>Line Output:</strong> 890 / 1,200 units (74.2% completion). Projected finish: 16:15 PM.</div>
+        <div>• <strong>Plant OEE:</strong> 88.4% (World Class Tier).</div>
+        <div>• <strong>Safety Audits:</strong> 1 PPE near-miss corrected in Zone 2. Zero lost-time injuries.</div>
+        <div>• <strong>Maintenance:</strong> Hydraulic Press #02 bearing scheduled for lubrication. Ticket #PM-882.</div>
+      </div>
+
+      <div class="flex justify-end">
+        <button onclick="closeWhatsappModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">Close Preview</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- JAVASCRIPT SIMULATION LOGIC -->
+  <script>
+    // Live Clock
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('live-clock').innerText = now.toLocaleTimeString('en-IN', { hour12: false });
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    // Sound effect using Web Audio API
+    function playBeep(freq = 880, duration = 0.2) {
+      try {
+        const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = audioCtx.createOscillator();
+        const gain = audioCtx.createGain();
+        osc.connect(gain);
+        gain.connect(audioCtx.destination);
+        osc.frequency.value = freq;
+        osc.type = 'sine';
+        gain.gain.setValueAtTime(0.1, audioCtx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+        osc.start();
+        osc.stop(audioCtx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    // State Variables
+    let outputCount = 890;
+    let isPpeViolation = false;
+    let isVibrationFault = false;
+    let isEmergencyStopped = false;
+
+    // Output Counter Increments periodically
+    setInterval(() => {
+      if (!isEmergencyStopped && outputCount < 1200) {
+        outputCount += 1;
+        document.getElementById('output-counter').innerText = outputCount;
+        const pct = ((outputCount / 1200) * 100).toFixed(1);
+        document.getElementById('output-pct').innerText = pct + '%';
+        document.getElementById('output-progress-bar').style.width = pct + '%';
+      }
+    }, 4500);
+
+    // ==================== HAWKVZON CCTV CANVAS ANIMATION ====================
+    const canvas = document.getElementById('cctv-canvas');
+    const ctx = canvas.getContext('2d');
+
+    // Resize canvas
+    function resizeCanvas() {
+      canvas.width = canvas.parentElement.clientWidth;
+      canvas.height = canvas.parentElement.clientHeight;
+    }
+    window.addEventListener('resize', resizeCanvas);
+    resizeCanvas();
+
+    // Simulated Workers on Shop Floor
+    let workerX = 120;
+    let workerDir = 1;
+    let worker2X = 350;
+    let worker2Dir = -0.8;
+
+    function renderCCTV() {
+      if (!canvas.width) resizeCanvas();
+
+      // Clear with dark surveillance feed overlay
+      ctx.fillStyle = '#0a101f';
+      ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+      // Draw Grid / Optical Floor Lines
+      ctx.strokeStyle = '#1e293b';
+      ctx.lineWidth = 1;
+      for (let x = 0; x < canvas.width; x += 40) {
+        ctx.beginPath();
+        ctx.moveTo(x, 0);
+        ctx.lineTo(x, canvas.height);
+        ctx.stroke();
+      }
+      for (let y = 0; y < canvas.height; y += 40) {
+        ctx.beginPath();
+        ctx.moveTo(0, y);
+        ctx.lineTo(canvas.width, y);
+        ctx.stroke();
+      }
+
+      // Draw Danger Zone Perimeter around Press 2
+      ctx.fillStyle = isPpeViolation ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.08)';
+      ctx.strokeStyle = isPpeViolation ? '#ef4444' : '#f59e0b';
+      ctx.lineWidth = 2;
+      ctx.setLineDash([6, 4]);
+      const zoneX = canvas.width * 0.45;
+      const zoneY = canvas.height * 0.25;
+      const zoneW = canvas.width * 0.45;
+      const zoneH = canvas.height * 0.55;
+      ctx.strokeRect(zoneX, zoneY, zoneW, zoneH);
+      ctx.fillRect(zoneX, zoneY, zoneW, zoneH);
+      ctx.setLineDash([]);
+
+      ctx.fillStyle = isPpeViolation ? '#f87171' : '#f59e0b';
+      ctx.font = '11px "JetBrains Mono"';
+      ctx.fillText('⚡ RESTRICTED MACHINE PERIMETER (PRESS #02)', zoneX + 10, zoneY + 20);
+
+      // Animate Worker 1
+      workerX += workerDir * 0.6;
+      if (workerX > canvas.width * 0.4 || workerX < 80) workerDir *= -1;
+
+      // Draw Worker 1 (Abhijeet Dubey - Safe)
+      drawWorkerBox(ctx, workerX, canvas.height * 0.4, 'Abhijeet D.', true, true, false);
+
+      // Animate Worker 2
+      worker2X += worker2Dir * 0.5;
+      if (worker2X > canvas.width * 0.8 || worker2X < zoneX + 20) worker2Dir *= -1;
+
+      // Draw Worker 2 (Amit Verma - In Zone, toggled safe or violation)
+      drawWorkerBox(ctx, worker2X, canvas.height * 0.45, 'Amit Verma', !isPpeViolation, true, isPpeViolation);
+
+      requestAnimationFrame(renderCCTV);
+    }
+
+    function drawWorkerBox(ctx, x, y, name, hasHelmet, hasVest, isViolating) {
+      const boxW = 85;
+      const boxH = 140;
+
+      // Bounding box
+      ctx.strokeStyle = isViolating ? '#ef4444' : '#10b981';
+      ctx.lineWidth = isViolating ? 2.5 : 1.5;
+      ctx.strokeRect(x, y, boxW, boxH);
+
+      // Corner markers
+      const cLen = 8;
+      ctx.strokeStyle = isViolating ? '#f87171' : '#34d399';
+      ctx.lineWidth = 3;
+      // Top Left
+      ctx.beginPath(); ctx.moveTo(x, y + cLen); ctx.lineTo(x, y); ctx.lineTo(x + cLen, y); ctx.stroke();
+      // Top Right
+      ctx.beginPath(); ctx.moveTo(x + boxW - cLen, y); ctx.lineTo(x + boxW, y); ctx.lineTo(x + boxW, y + cLen); ctx.stroke();
+
+      // Face Vector Lock
+      ctx.fillStyle = isViolating ? '#ef4444' : '#06b6d4';
+      ctx.fillRect(x + boxW/2 - 12, y + 10, 24, 28);
+      ctx.strokeStyle = '#ffffff';
+      ctx.lineWidth = 1;
+      ctx.strokeRect(x + boxW/2 - 12, y + 10, 24, 28);
+
+      // Labels
+      ctx.font = '9px "JetBrains Mono"';
+      ctx.fillStyle = '#ffffff';
+      ctx.fillText(name, x, y - 18);
+
+      // PPE Tag Status
+      if (hasHelmet) {
+        ctx.fillStyle = '#10b981';
+        ctx.fillText('✓ HELMET [98%]', x, y - 6);
+      } else {
+        ctx.fillStyle = '#ef4444';
+        ctx.fillText('⚠ NO HELMET [ALERT]', x, y - 6);
+      }
+
+      if (hasVest) {
+        ctx.fillStyle = '#10b981';
+        ctx.fillText('✓ VEST [96%]', x, y + boxH + 12);
+      }
+    }
+
+    requestAnimationFrame(renderCCTV);
+
+    // ==================== INTERACTIVE TRIGGER FUNCTIONS ====================
+
+    function triggerPpeViolation() {
+      isPpeViolation = true;
+      playBeep(980, 0.4);
+
+      // Update Card 5
+      const cardSafety = document.getElementById('card-safety');
+      cardSafety.classList.add('siren-active', 'glow-red');
+      document.getElementById('safety-status-text').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> HAZARD ACTIVE';
+      document.getElementById('safety-status-text').className = 'text-lg font-bold text-rose-500 flex items-center gap-1.5 mono mb-1';
+      document.getElementById('safety-detail-text').innerText = 'Zone 2: Operator Amit Verma without helmet near Stamping Press #02!';
+      document.getElementById('safety-badge').innerText = '1 CRITICAL';
+      document.getElementById('safety-badge').className = 'text-rose-400 mono font-bold';
+
+      // Update Top score & banner
+      document.getElementById('safety-score-top').innerText = '84.2%';
+      document.getElementById('safety-score-top').className = 'text-sm font-bold text-rose-400 mono';
+      document.getElementById('emergency-banner').classList.remove('hidden');
+      document.getElementById('cctv-alert-overlay').classList.remove('hidden');
+    }
+
+    function triggerVibrationAnomaly() {
+      isVibrationFault = true;
+      playBeep(520, 0.3);
+
+      // Card 6
+      const cardMaint = document.getElementById('card-maintenance');
+      cardMaint.classList.add('siren-active');
+      document.getElementById('maint-detail-text').innerText = 'CRITICAL: RMS 5.42 mm/s exceeds limit! Bearing failure imminent.';
+      document.getElementById('vib-gauge-val').innerText = '5.42 mm/s (ANOMALY)';
+      document.getElementById('vib-gauge-val').className = 'font-bold text-rose-400 mono animate-pulse';
+      document.getElementById('vib-gauge-bar').style.width = '92%';
+      document.getElementById('vib-gauge-bar').className = 'h-full bg-rose-500 transition-all duration-300';
+
+      // Card 2
+      document.getElementById('press-status-badge').innerText = 'FAULT';
+      document.getElementById('press-status-badge').className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-rose-500/10 text-rose-400 border border-rose-500/30';
+      document.getElementById('press-icon-box').className = 'h-9 w-9 rounded-lg bg-rose-950/60 border border-rose-500/40 flex items-center justify-center text-rose-400';
+      document.getElementById('press-vib-text').innerText = 'FAULT · Auto-Quarantine Tripped';
+      document.getElementById('press-vib-text').className = 'text-[10px] text-rose-400 mono mt-0.5 font-bold';
+
+      document.getElementById('machine-summary-text').innerText = '2 / 4 RUNNING';
+      document.getElementById('machine-fault-indicator').innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-[10px]"></i> 1 FAULT';
+      document.getElementById('machine-fault-indicator').className = 'text-rose-400 font-bold flex items-center gap-1';
+    }
+
+    function triggerEmergencyKillSwitch() {
+      isEmergencyStopped = true;
+      playBeep(440, 0.6);
+
+      alert('🔴 EMERGENCY KILL SWITCH ACTIVATED!\n\nAll Line relays severed.\nMachines frozen in fail-safe state.\nHawkVzon cryptographic incident logged to black box.');
+      
+      document.body.classList.add('glow-red');
+      document.getElementById('machine-summary-text').innerText = 'ALL HALTED';
+      document.getElementById('machine-summary-text').className = 'text-2xl font-black text-rose-500 mono mb-1';
+      document.getElementById('emergency-banner').classList.remove('hidden');
+      document.getElementById('emergency-msg').innerText = 'MANUAL EMERGENCY STOP TRIGGERED: ALL POWER RELAYS DE-ENERGIZED.';
+    }
+
+    function dismissHazard() {
+      document.getElementById('emergency-banner').classList.add('hidden');
+      document.getElementById('cctv-alert-overlay').classList.add('hidden');
+    }
+
+    function resetNormalState() {
+      isPpeViolation = false;
+      isVibrationFault = false;
+      isEmergencyStopped = false;
+
+      // Reset Safety Card
+      const cardSafety = document.getElementById('card-safety');
+      cardSafety.classList.remove('siren-active', 'glow-red');
+      document.getElementById('safety-status-text').innerHTML = '<i class="fa-solid fa-shield-halved"></i> NOMINAL';
+      document.getElementById('safety-status-text').className = 'text-lg font-bold text-emerald-400 flex items-center gap-1.5 mono mb-1';
+      document.getElementById('safety-detail-text').innerText = 'All zones 100% compliant. Optical perimeter clean.';
+      document.getElementById('safety-badge').innerText = '0 Violations';
+      document.getElementById('safety-badge').className = 'text-emerald-400 mono';
+      document.getElementById('safety-score-top').innerText = '99.8%';
+      document.getElementById('safety-score-top').className = 'text-sm font-bold text-cyan-400 mono';
+
+      // Reset Maintenance Card
+      const cardMaint = document.getElementById('card-maintenance');
+      cardMaint.classList.remove('siren-active');
+      document.getElementById('maint-detail-text').innerText = 'Bearing vibration RMS: 3.8 mm/s. Safe window: 48h.';
+      document.getElementById('vib-gauge-val').innerText = '3.82 mm/s RMS';
+      document.getElementById('vib-gauge-val').className = 'font-bold text-amber-400 mono';
+      document.getElementById('vib-gauge-bar').style.width = '63%';
+      document.getElementById('vib-gauge-bar').className = 'h-full bg-gradient-to-r from-emerald-500 via-amber-400 to-rose-500 transition-all duration-300';
+
+      // Reset Press 2
+      document.getElementById('press-status-badge').innerText = 'RUNNING';
+      document.getElementById('press-status-badge').className = 'px-2 py-0.5 rounded text-[11px] font-bold bg-emerald-500/10 text-emerald-400 border border-emerald-500/30';
+      document.getElementById('press-icon-box').className = 'h-9 w-9 rounded-lg bg-emerald-950/60 border border-emerald-500/40 flex items-center justify-center text-emerald-400';
+      document.getElementById('press-vib-text').innerText = 'Vib: 3.8 mm/s · 64°C';
+      document.getElementById('press-vib-text').className = 'text-[10px] text-slate-400 mono mt-0.5';
+
+      document.getElementById('machine-summary-text').innerText = '3 / 4 RUNNING';
+      document.getElementById('machine-summary-text').className = 'text-2xl font-black text-emerald-400 mono mb-1';
+      document.getElementById('machine-fault-indicator').innerHTML = '<i class="fa-solid fa-circle text-[8px]"></i> 1 Idle (Tooling)';
+      document.getElementById('machine-fault-indicator').className = 'text-amber-400 flex items-center gap-1';
+
+      document.getElementById('emergency-banner').classList.add('hidden');
+      document.getElementById('cctv-alert-overlay').classList.add('hidden');
+      document.body.classList.remove('glow-red');
+    }
+
+    // ==================== 10-STAGE WORKFLOW ENGINE & AUTO-TOUR ====================
+    const workflowStages = {
+      1: {
+        title: "Stage 1: Factory Setup & Organization Hierarchy",
+        desc: "Configured Plant Unit #04 at Tarapur MIDC, Boisar. Initialized Shop Floor Zones (Stamping Line, CNC Bay, Welding Cell, Assembly Area).",
+        badge: "● Plant Setup Confirmed"
+      },
+      2: {
+        title: "Stage 2: Register Workers, Skills & Machines",
+        desc: "Enrolled 45 operators with certified competencies (Level 3 Press Forming, ISO-9001 Welding). Registered 4 production machine assets.",
+        badge: "● Registry & Safety Clearances Synced"
+      },
+      3: {
+        title: "Stage 3: Shift Planning & Batch Quotas",
+        desc: "Shift A roster active (08:00 - 16:30). Work order scheduled: Batch #BP-904-AUTO for 1,200 High-Pressure Flange Mounts at 42s/pc cycle target.",
+        badge: "● Shift A Plan Locked"
+      },
+      4: {
+        title: "Stage 4: Intelligent Skill-Based Worker Allocation",
+        desc: "Matched certified operator Amit Verma to Stamping Press #02 and Rajesh Kumar to CNC Center #04 based on safety clearance ratings.",
+        badge: "● Pairing Optimal"
+      },
+      5: {
+        title: "Stage 5: Production Ingress & Biometric Check-in",
+        desc: "Workers arrive at Gate A. HawkVzon 30 FPS crowd recognition logs 42/45 workers in under 1 second without cards, badges, or turnstiles.",
+        badge: "● Zero-Touch Attendance Logged"
+      },
+      6: {
+        title: "Stage 6: Monitor Line & Real-Time Production Velocity",
+        desc: "Synchronous tracking of cycle speed, output yield (890 / 1,200 pcs, 74.2%), and low reject rate (1.1%). Projected completion: 16:15 PM.",
+        badge: "● Line Active & Producing"
+      },
+      7: {
+        title: "Stage 7: Computer Vision Safety & Optical Perimeter",
+        desc: "HawkVzon camera continuously verifies PPE compliance (Helmet + Vest) and projects a 2-meter optical virtual perimeter around Press #02.",
+        badge: "● Perimeter Armed & Monitored"
+      },
+      8: {
+        title: "Stage 8: IoT Fault & Predictive Vibration Detection",
+        desc: "Sensor Hub #TB-4 tracks bearing vibration RMS. Live reading: 3.82 mm/s (Warning threshold: 4.2 mm/s, Trip limit: 6.0 mm/s).",
+        badge: "● IoT Telemetry Normal"
+      },
+      9: {
+        title: "Stage 9: Preventive Maintenance Ticketing",
+        desc: "Auto-generated maintenance ticket #PM-882 for hydraulic bearing re-lubrication. Scheduled in next 48-hour preventive window.",
+        badge: "● Ticket #PM-882 Scheduled"
+      },
+      10: {
+        title: "Stage 10: Performance Review & Automated Changeover",
+        desc: "Shift-end summary compiled: 88.4% OEE, 0 lost-time injuries. Instant briefing dispatched to Plant General Manager via WhatsApp.",
+        badge: "● Executive Briefing Dispatched"
+      }
+    };
+
+    let currentWorkflowStep = 6;
+    let tourInterval = null;
+
+    function setWorkflowStep(stepNum) {
+      currentWorkflowStep = stepNum;
+      document.querySelectorAll('.workflow-btn').forEach(btn => {
+        btn.className = 'workflow-btn p-2 rounded-lg bg-slate-950 border border-slate-800 hover:border-cyan-500 transition';
+      });
+      const activeBtn = document.getElementById('wf-' + stepNum);
+      if (activeBtn) {
+        activeBtn.className = 'workflow-btn p-2 rounded-lg bg-cyan-950/70 border border-cyan-500/60 shadow-lg shadow-cyan-500/20';
+      }
+
+      const stageInfo = workflowStages[stepNum] || workflowStages[6];
+      document.getElementById('wf-step-num-icon').innerText = stepNum;
+      document.getElementById('wf-detail-title').innerText = stageInfo.title;
+      document.getElementById('wf-detail-desc').innerText = stageInfo.desc;
+      document.getElementById('wf-detail-badge').innerText = stageInfo.badge;
+    }
+
+    function toggleWorkflowTour() {
+      if (tourInterval) {
+        clearInterval(tourInterval);
+        tourInterval = null;
+        document.getElementById('tour-icon').className = 'fa-solid fa-play text-[10px]';
+        document.getElementById('tour-text').innerText = 'Play End-to-End Tour';
+      } else {
+        document.getElementById('tour-icon').className = 'fa-solid fa-pause text-[10px]';
+        document.getElementById('tour-text').innerText = 'Pause Tour';
+        let step = 1;
+        setWorkflowStep(step);
+        tourInterval = setInterval(() => {
+          step = (step % 10) + 1;
+          setWorkflowStep(step);
+        }, 2400);
+      }
+    }
+
+    // Modal Handlers
+    function showWhatsappModal() {
+      document.getElementById('whatsapp-modal').classList.remove('hidden');
+    }
+
+    function closeWhatsappModal() {
+      document.getElementById('whatsapp-modal').classList.add('hidden');
+    }
+
+    function showMesModal() {
+      document.getElementById('mes-modal').classList.remove('hidden');
+    }
+
+    function closeMesModal() {
+      document.getElementById('mes-modal').classList.add('hidden');
+    }
+  </script>
+</body>
+</html>
