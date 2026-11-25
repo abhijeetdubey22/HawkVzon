@@ -254,6 +254,9 @@
             </h3>
           </div>
           <div class="flex items-center space-x-2 text-xs mono">
+            <button onclick="toggleWebcam()" id="webcam-btn" class="px-2.5 py-1 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer">
+              <i class="fa-solid fa-video" id="webcam-icon"></i> <span id="webcam-text">Use Laptop Cam</span>
+            </button>
             <span class="px-2 py-0.5 bg-slate-800 text-cyan-400 rounded border border-slate-700">30.2 FPS</span>
             <span class="px-2 py-0.5 bg-slate-800 text-emerald-400 rounded border border-slate-700">AES-128 ON-PREM</span>
           </div>
@@ -261,6 +264,7 @@
 
         <!-- CAMERA CANVAS -->
         <div class="relative w-full aspect-video bg-slate-950 rounded-xl overflow-hidden border border-slate-800 flex items-center justify-center">
+          <video id="webcam-video" autoplay playsinline muted class="hidden"></video>
           <canvas id="cctv-canvas" class="w-full h-full object-cover"></canvas>
           
           <!-- OVERLAY TELEMETRY -->
@@ -721,6 +725,34 @@
     // ==================== HAWKVZON CCTV CANVAS ANIMATION ====================
     const canvas = document.getElementById('cctv-canvas');
     const ctx = canvas.getContext('2d');
+    const webcamVideo = document.getElementById('webcam-video');
+    let useRealWebcam = false;
+    let webcamStream = null;
+
+    async function toggleWebcam() {
+      const btn = document.getElementById('webcam-btn');
+      const txt = document.getElementById('webcam-text');
+      if (!useRealWebcam) {
+        try {
+          webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+          webcamVideo.srcObject = webcamStream;
+          await webcamVideo.play();
+          useRealWebcam = true;
+          txt.innerText = 'Use Simulated Floor';
+          btn.className = 'px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer';
+        } catch (err) {
+          alert('Could not access Laptop Webcam: ' + err.message + '\nPlease allow camera permission in browser.');
+        }
+      } else {
+        useRealWebcam = false;
+        if (webcamStream) {
+          webcamStream.getTracks().forEach(t => t.stop());
+          webcamStream = null;
+        }
+        txt.innerText = 'Use Laptop Cam';
+        btn.className = 'px-2.5 py-1 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer';
+      }
+    }
 
     // Resize canvas
     function resizeCanvas() {
@@ -739,28 +771,41 @@
     function renderCCTV() {
       if (!canvas.width) resizeCanvas();
 
-      // Clear with dark surveillance feed overlay
-      ctx.fillStyle = '#0a101f';
-      ctx.fillRect(0, 0, canvas.width, canvas.height);
+      if (useRealWebcam && webcamVideo.readyState >= 2) {
+        // Render Live Laptop Webcam (mirrored horizontally for natural demo feel)
+        ctx.save();
+        ctx.translate(canvas.width, 0);
+        ctx.scale(-1, 1);
+        ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+        ctx.restore();
 
-      // Draw Grid / Optical Floor Lines
-      ctx.strokeStyle = '#1e293b';
-      ctx.lineWidth = 1;
-      for (let x = 0; x < canvas.width; x += 40) {
-        ctx.beginPath();
-        ctx.moveTo(x, 0);
-        ctx.lineTo(x, canvas.height);
-        ctx.stroke();
-      }
-      for (let y = 0; y < canvas.height; y += 40) {
-        ctx.beginPath();
-        ctx.moveTo(0, y);
-        ctx.lineTo(canvas.width, y);
-        ctx.stroke();
+        // Subtle dark HUD vignette for text readability
+        ctx.fillStyle = 'rgba(7, 11, 20, 0.25)';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+      } else {
+        // Clear with dark surveillance feed overlay
+        ctx.fillStyle = '#0a101f';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+
+        // Draw Grid / Optical Floor Lines
+        ctx.strokeStyle = '#1e293b';
+        ctx.lineWidth = 1;
+        for (let x = 0; x < canvas.width; x += 40) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, canvas.height);
+          ctx.stroke();
+        }
+        for (let y = 0; y < canvas.height; y += 40) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(canvas.width, y);
+          ctx.stroke();
+        }
       }
 
       // Draw Danger Zone Perimeter around Press 2
-      ctx.fillStyle = isPpeViolation ? 'rgba(239, 68, 68, 0.15)' : 'rgba(245, 158, 11, 0.08)';
+      ctx.fillStyle = isPpeViolation ? 'rgba(239, 68, 68, 0.18)' : 'rgba(245, 158, 11, 0.08)';
       ctx.strokeStyle = isPpeViolation ? '#ef4444' : '#f59e0b';
       ctx.lineWidth = 2;
       ctx.setLineDash([6, 4]);
@@ -776,19 +821,22 @@
       ctx.font = '11px "JetBrains Mono"';
       ctx.fillText('⚡ RESTRICTED MACHINE PERIMETER (PRESS #02)', zoneX + 10, zoneY + 20);
 
-      // Animate Worker 1
-      workerX += workerDir * 0.6;
-      if (workerX > canvas.width * 0.4 || workerX < 80) workerDir *= -1;
+      if (useRealWebcam && webcamVideo.readyState >= 2) {
+        // Draw live center HUD tracking frame on the real person in front of camera
+        const cx = canvas.width * 0.38;
+        const cy = canvas.height * 0.22;
+        drawWorkerBox(ctx, cx, cy, 'Abhijeet Dubey · 99.4% Match', !isPpeViolation, true, isPpeViolation);
+      } else {
+        // Animate Worker 1
+        workerX += workerDir * 0.6;
+        if (workerX > canvas.width * 0.4 || workerX < 80) workerDir *= -1;
+        drawWorkerBox(ctx, workerX, canvas.height * 0.4, 'Abhijeet D.', true, true, false);
 
-      // Draw Worker 1 (Abhijeet Dubey - Safe)
-      drawWorkerBox(ctx, workerX, canvas.height * 0.4, 'Abhijeet D.', true, true, false);
-
-      // Animate Worker 2
-      worker2X += worker2Dir * 0.5;
-      if (worker2X > canvas.width * 0.8 || worker2X < zoneX + 20) worker2Dir *= -1;
-
-      // Draw Worker 2 (Amit Verma - In Zone, toggled safe or violation)
-      drawWorkerBox(ctx, worker2X, canvas.height * 0.45, 'Amit Verma', !isPpeViolation, true, isPpeViolation);
+        // Animate Worker 2
+        worker2X += worker2Dir * 0.5;
+        if (worker2X > canvas.width * 0.8 || worker2X < zoneX + 20) worker2Dir *= -1;
+        drawWorkerBox(ctx, worker2X, canvas.height * 0.45, 'Amit Verma', !isPpeViolation, true, isPpeViolation);
+      }
 
       requestAnimationFrame(renderCCTV);
     }
