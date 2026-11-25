@@ -728,20 +728,34 @@
     const webcamVideo = document.getElementById('webcam-video');
     let useRealWebcam = false;
     let webcamStream = null;
+    let webcamPending = false;
 
     async function toggleWebcam() {
+      if (webcamPending) return;
       const btn = document.getElementById('webcam-btn');
       const txt = document.getElementById('webcam-text');
       if (!useRealWebcam) {
+        webcamPending = true;
+        btn.disabled = true;
+        txt.innerText = 'Starting Cam...';
+        let acquiredStream = null;
         try {
-          webcamStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
-          webcamVideo.srcObject = webcamStream;
+          acquiredStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
+          webcamVideo.srcObject = acquiredStream;
           await webcamVideo.play();
+          webcamStream = acquiredStream;
           useRealWebcam = true;
           txt.innerText = 'Use Simulated Floor';
           btn.className = 'px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer';
         } catch (err) {
+          if (acquiredStream) {
+            acquiredStream.getTracks().forEach(t => t.stop());
+          }
+          txt.innerText = 'Use Laptop Cam';
           alert('Could not access Laptop Webcam: ' + err.message + '\nPlease allow camera permission in browser.');
+        } finally {
+          webcamPending = false;
+          btn.disabled = false;
         }
       } else {
         useRealWebcam = false;
@@ -749,6 +763,7 @@
           webcamStream.getTracks().forEach(t => t.stop());
           webcamStream = null;
         }
+        webcamVideo.srcObject = null;
         txt.innerText = 'Use Laptop Cam';
         btn.className = 'px-2.5 py-1 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer';
       }
@@ -906,6 +921,7 @@
       // Update Top score & banner
       document.getElementById('safety-score-top').innerText = '84.2%';
       document.getElementById('safety-score-top').className = 'text-sm font-bold text-rose-400 mono';
+      document.getElementById('emergency-msg').innerText = 'Zone 2: Operator Amit Verma detected without Safety Helmet in high-risk stamping perimeter!';
       document.getElementById('emergency-banner').classList.remove('hidden');
       document.getElementById('cctv-alert-overlay').classList.remove('hidden');
     }
@@ -930,7 +946,9 @@
       document.getElementById('press-vib-text').innerText = 'FAULT · Auto-Quarantine Tripped';
       document.getElementById('press-vib-text').className = 'text-[10px] text-rose-400 mono mt-0.5 font-bold';
 
-      document.getElementById('machine-summary-text').innerText = '2 / 4 RUNNING';
+      if (!isEmergencyStopped) {
+        document.getElementById('machine-summary-text').innerText = '2 / 4 RUNNING';
+      }
       document.getElementById('machine-fault-indicator').innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-[10px]"></i> 1 FAULT';
       document.getElementById('machine-fault-indicator').className = 'text-rose-400 font-bold flex items-center gap-1';
     }
