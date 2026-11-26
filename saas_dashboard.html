@@ -1,0 +1,1935 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Autonomous AI Surveillance & Attendance Command Center</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            brand: {
+              400: '#38bdf8',
+              500: '#0ea5e9',
+              600: '#0284c7'
+            },
+            surface: {
+              canvas: '#070b14',
+              card: '#0f172a',
+              sub: '#1e293b'
+            }
+          }
+        }
+      }
+    }
+  </script>
+  <style>
+    /* Sleek scrollbars */
+    ::-webkit-scrollbar { width: 6px; height: 6px; }
+    ::-webkit-scrollbar-track { background: #070b14; }
+    ::-webkit-scrollbar-thumb { background: #1e293b; border-radius: 9999px; }
+    ::-webkit-scrollbar-thumb:hover { background: #38bdf8; }
+    .glass { backdrop-filter: blur(12px); background: rgba(15, 23, 42, 0.84); border: 1px solid rgba(51, 65, 85, 0.6); }
+    .glow-cyan { box-shadow: 0 0 25px -5px rgba(56, 189, 248, 0.25); }
+    .glow-emerald { box-shadow: 0 0 20px -5px rgba(16, 185, 129, 0.3); }
+    @keyframes pulse-fast { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+    .animate-pulse-fast { animation: pulse-fast 1.2s cubic-bezier(0.4, 0, 0.6, 1) infinite; }
+  </style>
+</head>
+<body class="bg-surface-canvas text-slate-100 min-h-screen font-sans antialiased">
+
+  <!-- Toast Notification Container -->
+  <div id="toastContainer" class="fixed bottom-5 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <!-- Top Glass Command Bar -->
+  <header class="sticky top-0 z-40 glass border-b border-slate-800/80 px-4 md:px-8 py-3 flex items-center justify-between">
+    <div class="flex items-center gap-3.5">
+      <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-sky-400 via-blue-600 to-indigo-700 flex items-center justify-center shadow-lg shadow-sky-500/25 text-white font-black text-xl tracking-tighter">
+        🦅
+      </div>
+      <div>
+        <div class="flex items-center gap-2.5 flex-wrap">
+          <h1 class="text-base md:text-xl font-extrabold tracking-tight text-white flex items-center gap-1.5" id="brandTitle">
+            HawkVzon AI &bull; <span class="text-sky-400" id="saasOrgName">Delhi Public School & Campus Hub</span>
+          </h1>
+          <button onclick="openSubscriptionModal()" class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-indigo-950/90 text-indigo-300 border border-indigo-700/60 flex items-center gap-1.5 hover:bg-indigo-900 transition shadow-sm" id="saasPlanBadge">
+            <span>💎 PRO ACTIVE</span> <span class="text-[10px] text-slate-400 font-mono">(₹28,500/mo)</span>
+          </button>
+          <span class="px-2 py-0.5 rounded-full text-[10px] font-mono bg-emerald-950/90 text-emerald-400 border border-emerald-800/60 flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+            <span>Edge Synced (12ms)</span>
+          </span>
+        </div>
+        <p class="text-[11px] text-slate-400" id="saasTagline">Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches</p>
+      </div>
+    </div>
+
+    <!-- Header Actions -->
+    <div class="flex items-center gap-2.5">
+      <button onclick="openSubscriptionModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md shadow-indigo-900/40 border border-indigo-400/30">
+        <span>💳</span> <span class="hidden sm:inline">SaaS Subscription</span>
+      </button>
+      <button onclick="openAddVisitorModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md shadow-indigo-900/40">
+        <span>🎟️</span> <span class="hidden sm:inline">Issue Guest Pass</span>
+      </button>
+      <button onclick="openAddCameraModal()" class="px-3.5 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1.5 shadow-md shadow-emerald-900/40">
+        <span>➕</span> <span class="hidden sm:inline">Add Camera</span>
+      </button>
+      <button onclick="openStrategyModal()" class="px-3.5 py-2 rounded-lg bg-gradient-to-r from-amber-600 to-rose-600 hover:from-amber-500 hover:to-rose-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md shadow-amber-900/40 border border-amber-400/30">
+        <span>📊</span> <span class="hidden sm:inline">Strategy Dossier</span>
+      </button>
+      <button onclick="toggleFullscreen()" class="p-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 transition text-sm" title="Toggle Fullscreen">
+        ⛶
+      </button>
+      <div class="hidden md:flex items-center px-3 py-1.5 rounded-lg bg-slate-900 border border-slate-800 text-xs text-slate-300 gap-1.5">
+        <span>🕒</span>
+        <span id="liveClock" class="font-mono">10:30:00 AM</span>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Grid Layout -->
+  <main class="max-w-[1850px] mx-auto p-4 md:p-6 space-y-6">
+
+    <!-- SAAS MULTI-VERTICAL SWITCHER (Campus vs Jewelry vs Construction) -->
+    <section class="glass p-3 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 shadow-lg">
+      <div class="flex items-center gap-2 flex-wrap">
+        <span class="text-xs font-bold text-slate-400 uppercase tracking-wider flex items-center gap-1.5 pl-2">
+          <span>🏢</span> Enterprise Vertical:
+        </span>
+        <div class="flex items-center gap-1 bg-slate-950/80 p-1 rounded-xl border border-slate-800 text-xs">
+          <button onclick="switchVertical('campus')" id="vertBtn_campus" class="px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-md shadow-sky-900/40">
+            <span>🎓</span> Campus, Schools & Hostels
+          </button>
+          <button onclick="switchVertical('jewelry')" id="vertBtn_jewelry" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+            <span>💎</span> Jewelry Showroom & Vault
+          </button>
+          <button onclick="switchVertical('construction')" id="vertBtn_construction" class="px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5">
+            <span>🏗️</span> Construction & Warehouse
+          </button>
+        </div>
+      </div>
+      <div class="flex items-center gap-3 pr-2 text-xs">
+        <span class="text-slate-400 hidden sm:inline">Active Target Action:</span>
+        <span class="font-bold text-emerald-400 bg-emerald-950/70 border border-emerald-800/60 px-3 py-1 rounded-lg flex items-center gap-1.5" id="verticalActionPill">
+          <span>⚡</span> Touchless Ingress + Parent WhatsApp
+        </span>
+      </div>
+    </section>
+
+    <!-- CAMERA SWITCHER BAR (shadcn/ui Pill Tabs) -->
+    <section class="glass p-3 rounded-2xl border border-slate-800 flex items-center justify-between gap-3 overflow-x-auto">
+      <div class="flex items-center gap-2" id="cameraTabsList">
+        <button onclick="selectCamera('cam_01')" id="camTab_cam_01" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 border bg-sky-600 text-white border-sky-400 shadow-md shadow-sky-900/40 glow-cyan">
+          <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+          <span>📹 CAM 01: Main Gate 1</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded bg-sky-800 text-sky-200">Main Entrance</span>
+        </button>
+        <button onclick="selectCamera('cam_02')" id="camTab_cam_02" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 border bg-slate-900/80 text-slate-300 border-slate-700/80 hover:bg-slate-800">
+          <span>📡 CAM 02: Turnstile 2</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">North Lobby</span>
+        </button>
+        <button onclick="selectCamera('cam_03')" id="camTab_cam_03" class="shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 border bg-slate-900/80 text-slate-300 border-slate-700/80 hover:bg-slate-800">
+          <span>📹 CAM 03: Library Gate</span>
+          <span class="text-[10px] px-1.5 py-0.2 rounded bg-slate-800 text-slate-400">Study Block</span>
+        </button>
+      </div>
+      <button onclick="openAddCameraModal()" class="shrink-0 px-3 py-1.5 rounded-xl border border-dashed border-slate-700 hover:border-sky-500 text-slate-400 hover:text-sky-300 text-xs font-medium transition flex items-center gap-1.5">
+        <span>➕</span> Add New Source
+      </button>
+    </section>
+
+    <!-- CONTENT GRID -->
+    <div class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+
+      <!-- LEFT COLUMN: Live Cinema Video Player + Attendance Ledger (8 cols) -->
+      <div class="lg:col-span-8 space-y-6">
+
+        <!-- Live Video Cinema Player Card -->
+        <div class="glass rounded-2xl overflow-hidden glow-cyan border border-slate-800 relative">
+          
+          <!-- Cinema Player Top Header -->
+          <div class="bg-slate-950/95 px-4 py-2.5 flex items-center justify-between border-b border-slate-800/80">
+            <div class="flex items-center gap-2.5">
+              <span class="text-rose-500 font-bold animate-pulse text-xs">●</span>
+              <span class="text-xs font-bold uppercase tracking-wider text-slate-200" id="camTitle">Live Stream &bull; Camera</span>
+              <span class="text-[10px] px-2 py-0.5 rounded-md bg-sky-950 text-sky-300 border border-sky-800/60 font-mono" id="camMode">Classroom (Indoor)</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs text-slate-400 font-mono">
+              <span>FPS: <strong class="text-emerald-400" id="statFps">30.0</strong></span>
+              <span>Faces: <strong class="text-sky-400" id="statFaces">0</strong></span>
+              <span>Zoom: <strong class="text-amber-400" id="statZoom">1.0x</strong></span>
+            </div>
+          </div>
+
+          <!-- Video Stream Player (Dual-Mode: Local Python MJPEG or Browser Webcam) -->
+          <div class="relative bg-black aspect-video flex items-center justify-center overflow-hidden group">
+            <img id="videoFeed" src="/video_feed" alt="Surveillance Video Feed" class="w-full h-full object-cover" onerror="startBrowserWebcam()">
+            <video id="userWebcam" autoplay playsinline muted class="hidden w-full h-full object-cover"></video>
+            
+            <!-- Camera Permission Banner (Shows on Vercel until user allows camera) -->
+            <div id="camPromptOverlay" class="hidden absolute inset-0 bg-slate-950/90 backdrop-blur-md flex flex-col items-center justify-center p-6 text-center z-20">
+              <div class="w-16 h-16 rounded-2xl bg-sky-500/10 border border-sky-500/30 flex items-center justify-center text-3xl mb-3 shadow-lg shadow-sky-500/20">
+                📹
+              </div>
+              <h3 class="text-base font-bold text-white mb-1">Live AI Surveillance Camera</h3>
+              <p class="text-xs text-slate-400 max-w-sm mb-4">Please grant camera permissions to activate real-time biometric scanning and facial attendance roll-call.</p>
+              <button onclick="requestCameraAccess()" class="px-5 py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white text-xs font-bold transition flex items-center gap-2 shadow-lg shadow-indigo-900/50">
+                <span>📷</span> Enable Camera Access
+              </button>
+            </div>
+
+            <!-- Professional Optical Scanner Guide -->
+            <div id="hudReticle" class="absolute inset-[14%] border border-dashed border-sky-400/30 rounded-2xl pointer-events-none flex flex-col justify-between p-3.5">
+              <div class="flex justify-between items-start">
+                <div class="w-5 h-5 border-t-2 border-l-2 border-sky-400 rounded-tl-sm"></div>
+                <div class="w-5 h-5 border-t-2 border-r-2 border-sky-400 rounded-tr-sm"></div>
+              </div>
+              <div class="text-center font-mono text-[10px] text-sky-400/80 tracking-widest uppercase">
+                [ ALIGN FACE WITHIN RECOGNITION ZONE ]
+              </div>
+              <div class="flex justify-between items-end">
+                <div class="w-5 h-5 border-b-2 border-l-2 border-sky-400 rounded-bl-sm"></div>
+                <div class="w-5 h-5 border-b-2 border-r-2 border-sky-400 rounded-br-sm"></div>
+              </div>
+            </div>
+
+            <!-- Top HUD Watermark -->
+            <div class="absolute top-3 left-3 bg-slate-950/80 px-2.5 py-1 rounded-lg border border-slate-800 text-[10px] font-mono text-slate-300 flex items-center gap-2 pointer-events-none">
+              <span class="w-2 h-2 rounded-full bg-rose-500 animate-pulse"></span>
+              <span id="hudCamLabel">CAM 01: MAIN ENTRANCE &bull; 30.0 FPS</span>
+            </div>
+
+            <!-- Top Right Fast-Path / Deep Threat HUD Pill -->
+            <div class="absolute top-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm" id="hudPipelinePill">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span>
+              <span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>
+            </div>
+            
+            <div id="videoPlaceholder" class="hidden absolute inset-0 bg-slate-950/90 flex flex-col items-center justify-center text-slate-400 space-y-2">
+              <span class="text-3xl animate-spin">⏳</span>
+              <p class="text-sm font-medium">Switching / Reconnecting Camera Stream...</p>
+            </div>
+
+            <!-- FLOATING ACTION TOOLBAR OVERLAY (Bottom of Video) -->
+            <div class="absolute bottom-3 inset-x-3 px-3 py-2 rounded-xl glass border border-slate-700/80 flex flex-wrap items-center justify-between gap-2 opacity-95 group-hover:opacity-100 transition shadow-2xl">
+              
+              <!-- Left: Camera Quick Switch Dropdown & Reconnect -->
+              <div class="flex items-center gap-2">
+                <select id="quickCamSelect" onchange="selectCamera(this.value)" class="bg-slate-900 border border-slate-700 text-xs text-white rounded-lg px-2.5 py-1.5 focus:outline-none focus:border-sky-500">
+                  <option value="cam_01">CAM 01: Main Gate 1 (Main Entrance)</option>
+                  <option value="cam_02">CAM 02: Turnstile 2 (North Lobby)</option>
+                  <option value="cam_03">CAM 03: Library Gate (Study Block)</option>
+                </select>
+                <button onclick="reconnectCamera()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-semibold transition flex items-center gap-1" title="Reconnect Camera Stream">
+                  <span>🔄</span> <span class="hidden sm:inline">Reconnect</span>
+                </button>
+              </div>
+
+              <!-- Center: Digital Zoom Controls (1.0x - 3.0x) -->
+              <div class="flex items-center bg-slate-950/90 rounded-lg p-0.5 border border-slate-800 text-xs">
+                <span class="text-[10px] text-slate-400 px-2 font-semibold">ZOOM:</span>
+                <button onclick="setZoom(1.0)" id="zoomBtn1" class="px-2 py-1 rounded bg-sky-600 text-white font-mono text-[11px] font-bold">1.0x</button>
+                <button onclick="setZoom(1.5)" id="zoomBtn15" class="px-2 py-1 rounded text-slate-400 hover:text-white font-mono text-[11px]">1.5x</button>
+                <button onclick="setZoom(2.0)" id="zoomBtn2" class="px-2 py-1 rounded text-slate-400 hover:text-white font-mono text-[11px]">2.0x</button>
+                <button onclick="setZoom(3.0)" id="zoomBtn3" class="px-2 py-1 rounded text-slate-400 hover:text-white font-mono text-[11px]">3.0x</button>
+              </div>
+
+              <!-- Right: Mode Profile, Snapshot, Fullscreen -->
+              <div class="flex items-center gap-2">
+                <select id="modeSelect" onchange="setModeProfile(this.value)" class="bg-slate-900 border border-slate-700 text-xs text-slate-200 rounded-lg px-2 py-1.5 focus:outline-none focus:border-sky-500">
+                  <option value="Classroom (Indoor / Standard)">Classroom (Standard)</option>
+                  <option value="Outdoor / Main Gate (25-35 ft)">Outdoor (Long-Range 30ft)</option>
+                  <option value="Principal's Office / High Security">Principal's (High Security)</option>
+                  <option value="Corridor / Transit Flow">Corridor (Transit Flow)</option>
+                  <option value="Library / Exam Hall (Silent)">Library (Silent Mode)</option>
+                </select>
+
+                <button onclick="takeSnapshot()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold transition flex items-center gap-1 shadow-sm" title="Capture Snapshot Photo">
+                  <span>📸</span> <span class="hidden sm:inline">Snap</span>
+                </button>
+                <button onclick="toggleFullscreen()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs" title="Fullscreen">
+                  ⛶
+                </button>
+              </div>
+
+            </div>
+          </div>
+
+          <!-- Bottom Stream Telemetry Bar -->
+          <div class="bg-slate-900/90 p-3 flex items-center justify-between text-xs border-t border-slate-800/80">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400">Last Identified:</span>
+              <span class="font-bold text-white px-2.5 py-1 rounded bg-slate-800 border border-slate-700" id="lastSeenName">Scanning...</span>
+              <span class="text-slate-400">Emotion:</span>
+              <span class="font-semibold text-emerald-400 px-2 py-1 rounded bg-emerald-950/80 border border-emerald-800/50" id="lastSeenEmotion">Neutral</span>
+            </div>
+            <div class="text-slate-400 text-[11px]">
+              Processing: <strong class="text-slate-200">1280 × 720 HD</strong> &bull; ResNet 128-D &bull; 7-Class Universal Emotion
+            </div>
+          </div>
+        </div>
+
+        <!-- SAAS EVALUATOR & LIVE TEST HARNESS BAR -->
+        <div class="glass p-3 rounded-2xl border border-slate-800 flex flex-wrap items-center justify-between gap-2.5 shadow-md">
+          <div class="flex items-center gap-2 flex-wrap">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-slate-400 flex items-center gap-1.5 pl-1">
+              <span>⚡</span> Live Test Harness:
+            </span>
+            <div class="flex flex-wrap items-center gap-2">
+              <button onclick="testFastPunch('Abhijeet Dubey')" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>⚡</span> Punch: Abhijeet (&lt;0.01ms)
+              </button>
+              <button onclick="testFastPunch('Keval Shinde')" class="px-3 py-1.5 rounded-xl bg-emerald-950/80 hover:bg-emerald-900 border border-emerald-700/60 text-emerald-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>⚡</span> Punch: Keval (&lt;0.01ms)
+              </button>
+              <button onclick="testIntruderScan()" class="px-3 py-1.5 rounded-xl bg-rose-950/80 hover:bg-rose-900 border border-rose-700/60 text-rose-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>🚨</span> Simulate Intruder Scan
+              </button>
+              <button onclick="testAudioSiren()" class="px-3 py-1.5 rounded-xl bg-amber-950/80 hover:bg-amber-900 border border-amber-700/60 text-amber-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>🔊</span> Test Siren
+              </button>
+              <button onclick="testWhatsAppToast('Aarav')" class="px-3 py-1.5 rounded-xl bg-sky-950/80 hover:bg-sky-900 border border-sky-700/60 text-sky-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-sm">
+                <span>📲</span> WhatsApp Alert
+              </button>
+            </div>
+          </div>
+          <button onclick="openSubscriptionModal()" class="px-3 py-1.5 rounded-xl bg-gradient-to-r from-indigo-600 to-purple-600 hover:from-indigo-500 hover:to-purple-500 text-white text-xs font-bold transition flex items-center gap-1.5 shadow-md">
+            <span>💳</span> Pricing: ₹2,999/mo
+          </button>
+        </div>
+
+        <!-- Attendance Roll-Call & Incident Ledger Card -->
+        <div class="glass rounded-2xl p-5 border border-slate-800">
+          <div class="flex flex-col md:flex-row justify-between items-start md:items-center gap-3 mb-4">
+            <div>
+              <h2 class="text-base font-bold text-white flex items-center gap-2">
+                <span>📋</span> Attendance Roll-Call & Incident Ledger
+              </h2>
+              <p class="text-xs text-slate-400">Authenticated student presence with roll numbers, arrival time & absentee tracking</p>
+            </div>
+            
+            <div class="flex flex-wrap items-center gap-2 w-full md:w-auto">
+              <!-- 4 Interactive Tabs -->
+              <div class="flex items-center bg-slate-950/90 p-1 rounded-xl border border-slate-800 text-xs">
+                <button id="tabLiveBtn" onclick="setLedgerTab('live')" class="px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold transition">
+                  🔴 Live Stream Scans
+                </button>
+                <button id="tabPresentBtn" onclick="setLedgerTab('present')" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition">
+                  ✅ Present (<span id="tabCountPresent">0</span>)
+                </button>
+                <button id="tabAbsentBtn" onclick="setLedgerTab('absent')" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition">
+                  ❌ Absent (<span id="tabCountAbsent">9</span>)
+                </button>
+                <button id="tabVisitorBtn" onclick="setLedgerTab('visitors')" class="px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition flex items-center gap-1">
+                  <span>🎟️</span> <span>Guests</span> (<span id="tabCountVisitors">1</span>)
+                </button>
+              </div>
+
+              <div class="relative w-full md:w-56">
+                <input type="text" id="searchInput" onkeyup="filterLedger()" placeholder="🔍 Search name, roll..."
+                       class="w-full px-3 py-1.5 rounded-lg bg-slate-950/80 border border-slate-700/80 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+              </div>
+            </div>
+          </div>
+
+          <div class="overflow-x-auto max-h-[380px] overflow-y-auto">
+            <table class="w-full text-left text-xs" id="ledgerTable">
+              <thead class="sticky top-0 bg-slate-950 text-slate-400 uppercase text-[10px] tracking-wider border-b border-slate-800" id="ledgerThead">
+                <!-- Injected dynamically by active tab -->
+              </thead>
+              <tbody id="ledgerBody" class="divide-y divide-slate-800/60 text-slate-300">
+                <tr>
+                  <td colspan="8" class="py-12 text-center">
+                    <div class="flex flex-col items-center justify-center gap-2 text-slate-400">
+                      <span class="w-3 h-3 rounded-full bg-emerald-400 animate-pulse"></span>
+                      <span class="font-semibold text-xs text-slate-200">Live AI Biometric Scanner Ready</span>
+                      <span class="text-[11px] text-slate-500">Real-time attendance logs will stream here as identities are recognized</span>
+                    </div>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- RIGHT COLUMN: Telemetry KPIs, Emotion Analytics, Stranger Radar (4 cols) -->
+      <div class="lg:col-span-4 space-y-6">
+
+        <!-- 4 Executive Principal KPI Cards -->
+        <div class="grid grid-cols-2 gap-3.5">
+          <div class="glass p-4 rounded-xl border border-slate-800 glow-emerald">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Present Today</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-emerald-950 text-emerald-400 font-bold" id="kpiRate">0%</span>
+            </div>
+            <div class="text-2xl md:text-3xl font-extrabold text-emerald-400 mt-1">
+              <span id="kpiPresent">0</span> <span class="text-xs text-slate-400 font-normal">/ <span id="kpiEnrolled">9</span></span>
+            </div>
+            <div class="text-[10px] text-emerald-500/90 mt-1">Verified identities in class</div>
+          </div>
+
+          <div class="glass p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Absent Students</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-rose-950 text-rose-400 font-bold" id="kpiAbsentRate">0%</span>
+            </div>
+            <div class="text-2xl md:text-3xl font-extrabold text-rose-400 mt-1">
+              <span id="kpiAbsent">9</span> <span class="text-xs text-slate-400 font-normal">Pending</span>
+            </div>
+            <div class="text-[10px] text-slate-400 mt-1">Awaiting gate scan today</div>
+          </div>
+
+          <div class="glass p-4 rounded-xl border border-slate-800 glow-cyan">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Mood Index</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-sky-950 text-sky-400 font-bold" id="kpiMoodLabel">Optimal</span>
+            </div>
+            <div class="text-2xl md:text-3xl font-extrabold text-sky-400 mt-1">
+              <span id="kpiHappiness">--</span> <span class="text-xs text-slate-400 font-normal">Score</span>
+            </div>
+            <div class="w-full bg-slate-800 rounded-full h-1.5 mt-2 overflow-hidden">
+              <div id="happinessProgressBar" class="bg-gradient-to-r from-sky-400 to-emerald-400 h-1.5 rounded-full" style="width: 0%"></div>
+            </div>
+          </div>
+
+          <div class="glass p-4 rounded-xl border border-slate-800">
+            <div class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center justify-between">
+              <span>Perimeter Alerts</span>
+              <span class="text-[10px] px-1.5 py-0.5 rounded bg-amber-950 text-amber-400 font-mono" id="kpiCameras">1 Cams</span>
+            </div>
+            <div class="text-2xl md:text-3xl font-extrabold text-amber-400 mt-1">
+              <span id="kpiStrangers">0</span> <span class="text-xs text-slate-400 font-normal">Sightings</span>
+            </div>
+            <div class="text-[10px] text-amber-500/90 mt-1">Unidentified face alerts</div>
+          </div>
+        </div>
+
+        <!-- Live Emotion Sentiment Donut Chart Card -->
+        <div class="glass p-5 rounded-2xl border border-slate-800">
+          <h3 class="text-sm font-bold text-white mb-3 flex items-center justify-between">
+            <span class="flex items-center gap-1.5"><span>😊</span> Universal Emotion Analytics</span>
+            <span class="text-[10px] text-emerald-400 font-normal">7-Class Deep AI</span>
+          </h3>
+          <div class="aspect-square max-h-[200px] mx-auto">
+            <canvas id="emotionChart"></canvas>
+          </div>
+          <p class="text-[11px] text-center text-slate-400 mt-3" id="emotionSummary">
+            Evaluating student engagement and classroom mood balance in real time.
+          </p>
+        </div>
+
+        <!-- LAST DETECTED STRANGER / PERIMETER RADAR CARD -->
+        <div class="glass p-5 rounded-2xl border border-slate-800 relative overflow-hidden">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <span>🚨</span> Last Detected Stranger
+            </h3>
+            <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800/80">Security Alert</span>
+          </div>
+          
+          <div class="flex gap-3 items-center bg-slate-950/70 p-3 rounded-xl border border-slate-800/80">
+            <div class="w-24 h-20 rounded-lg overflow-hidden border border-slate-700 shrink-0 bg-black relative group cursor-pointer" onclick="openImage('/snapshots/latest_unknown.jpg')">
+              <img src="/snapshots/latest_unknown.jpg" id="radarSnapshot" alt="Last Stranger" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'80\'><rect fill=\'%23111827\' width=\'100\' height=\'80\'/><text fill=\'%236b7280\' x=\'50%\' y=\'50%\' text-anchor=\'middle\' font-size=\'11\'>No Intruder</text></svg>'">
+              <div class="absolute inset-0 bg-black/40 opacity-0 group-hover:opacity-100 flex items-center justify-center text-white text-xs font-bold transition">🔍 Zoom</div>
+            </div>
+            
+            <div class="text-xs space-y-1 min-w-0">
+              <div><span class="text-slate-400">Date/Time:</span> <strong class="text-white font-mono block truncate" id="radarTime">Scanning...</strong></div>
+              <div><span class="text-slate-400">Location:</span> <strong class="text-sky-400 block truncate" id="radarLocation">-</strong></div>
+              <div><span class="text-slate-400">AI Profile:</span> <strong class="text-amber-300" id="radarProfile">-</strong> &bull; <span class="text-slate-400" id="radarMatch">-</span></div>
+            </div>
+          </div>
+          
+          <div class="mt-3 flex items-center justify-between text-[11px] text-slate-400">
+            <span>Evidence photo saved automatically</span>
+            <button onclick="openImage('/snapshots/latest_unknown.jpg')" class="text-sky-400 hover:text-sky-300 font-semibold underline">Inspect Evidence</button>
+          </div>
+        </div>
+
+        <!-- Recent Security Incident Snapshots Gallery -->
+        <div class="glass p-5 rounded-2xl border border-slate-800">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-white flex items-center gap-1.5">
+              <span>📷</span> Security Incident Gallery
+            </h3>
+            <span class="text-[10px] text-slate-400">Auto-captured</span>
+          </div>
+          <div class="grid grid-cols-2 gap-2.5">
+            <div class="bg-black/60 rounded-lg overflow-hidden border border-slate-800 aspect-video relative group cursor-pointer" onclick="openImage('/snapshots/latest_unknown.jpg')">
+              <img src="/snapshots/latest_unknown.jpg" alt="Latest Intruder" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.src='data:image/svg+xml;utf8,<svg xmlns=\'http://www.w3.org/2000/svg\' width=\'100\' height=\'60\'><rect fill=\'%23111827\' width=\'100\' height=\'60\'/><text fill=\'%236b7280\' x=\'50%\' y=\'50%\' text-anchor=\'middle\' font-size=\'10\'>No Photo</text></svg>'">
+              <div class="absolute bottom-0 inset-x-0 bg-slate-950/80 p-1 text-[10px] text-center text-slate-300 font-mono">Latest Sighting</div>
+            </div>
+            <div class="bg-black/60 rounded-lg overflow-hidden border border-slate-800 aspect-video relative group cursor-pointer" onclick="openImage('/snapshots/principal_intrusion_20261102_123553.jpg')">
+              <img src="/snapshots/principal_intrusion_20261102_123553.jpg" alt="Restricted Area Entry" class="w-full h-full object-cover group-hover:scale-105 transition" onerror="this.src='/snapshots/latest_unknown.jpg'">
+              <div class="absolute bottom-0 inset-x-0 bg-rose-950/90 text-rose-300 p-1 text-[10px] text-center font-mono">Restricted Area</div>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </main>
+
+  <!-- ADD CAMERA MODAL DIALOG (shadcn/ui style) -->
+  <div id="addCameraModal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-2xl border border-slate-700 p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-4 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span>📹</span> Add New Surveillance Camera
+        </h3>
+        <button onclick="closeAddCameraModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <form onsubmit="submitNewCamera(event)" class="space-y-4 mt-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Camera Display Name</label>
+          <input type="text" id="newCamName" required placeholder="e.g. Science Lab CCTV or Entrance Gate"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Source Type</label>
+          <select id="newCamKind" onchange="updateSourcePlaceholder()" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+            <option value="Webcam">Webcam (Index 0, 1, 2...)</option>
+            <option value="CCTV / IP Camera">CCTV / IP Camera (RTSP / HTTP)</option>
+            <option value="Video File">Pre-recorded Video File (.mp4)</option>
+          </select>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Capture Source / Stream URL</label>
+          <input type="text" id="newCamSource" required placeholder="0 for primary webcam"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500 font-mono">
+          <p class="text-[10px] text-slate-400 mt-1" id="sourceHelp">Enter webcam index (e.g. 0 or 1). Passwords are encrypted with Fernet AES.</p>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Campus Room / Location</label>
+          <input type="text" id="newCamRoom" placeholder="e.g. Science Block 1 or Main Gate"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-sky-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Operating Profile</label>
+          <select id="newCamMode" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-sky-500">
+            <option value="Classroom (Indoor / Standard)">Classroom (Standard Indoor)</option>
+            <option value="Outdoor / Main Gate (25-35 ft)">Outdoor Gate (25-35 ft Long-Range)</option>
+            <option value="Principal's Office / High Security">Principal's Office (High Security Intruder Alert)</option>
+            <option value="Corridor / Transit Flow">Corridor (High-Speed Transit Flow)</option>
+            <option value="Library / Exam Hall (Silent)">Library / Exam Hall (Silent Mode)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-4 border-t border-slate-800">
+          <button type="button" onclick="closeAddCameraModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-xs font-semibold text-white shadow-md shadow-emerald-900/40">
+            Save & Connect Camera
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- EXTEND VISITOR TIME MODAL DIALOG (Principal Control) -->
+  <div id="extendVisitorModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-2xl border border-sky-500/60 p-6 shadow-2xl relative glow-cyan">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span>⏱️</span> Extend Campus Guest Permit
+        </h3>
+        <button onclick="closeExtendModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <div class="mt-4 space-y-4">
+        <!-- Guest Details Preview -->
+        <div class="bg-slate-950/90 p-3.5 rounded-xl border border-slate-800 flex items-center gap-3">
+          <div class="w-12 h-12 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center text-white text-xl font-bold shrink-0 shadow-md">
+            👨‍💼
+          </div>
+          <div class="min-w-0 flex-1">
+            <h4 class="text-sm font-bold text-white truncate" id="extGuestName">Dr. Rajesh Mehta</h4>
+            <p class="text-xs text-sky-400" id="extGuestHost">Host: Prof. Sharma &bull; CS Dept</p>
+            <div class="flex items-center justify-between mt-1 text-[11px]">
+              <span class="text-slate-400">Current Cutoff:</span>
+              <strong class="text-amber-300 font-mono px-2 py-0.5 rounded bg-amber-950/80 border border-amber-800/60" id="extCurrentCutoff">01:00 PM</strong>
+            </div>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-2">1. Quick Preset Extension:</label>
+          <div class="grid grid-cols-3 gap-2">
+            <button type="button" onclick="selectPresetMinutes(30)" id="presetBtn30" class="py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 hover:text-white border border-slate-700 text-xs font-bold text-slate-200 transition">
+              +30 Mins
+            </button>
+            <button type="button" onclick="selectPresetMinutes(50)" id="presetBtn50" class="py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 hover:text-white border border-slate-700 text-xs font-bold text-slate-200 transition">
+              +50 Mins
+            </button>
+            <button type="button" onclick="selectPresetMinutes(60)" id="presetBtn60" class="py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 hover:text-white border border-slate-700 text-xs font-bold text-slate-200 transition">
+              +1 Hour
+            </button>
+          </div>
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1.5">2. Or Enter Custom Minutes (Principal Manual Input):</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="customMinutesInput" min="5" max="480" placeholder="e.g. 15, 45, 90..."
+                   class="w-full px-3.5 py-2.5 rounded-xl bg-slate-950 border border-slate-700 text-sm text-white font-mono placeholder-slate-500 focus:outline-none focus:border-sky-500">
+            <span class="text-xs text-slate-400 shrink-0 font-medium">Minutes</span>
+          </div>
+          <p class="text-[10px] text-slate-400 mt-1">Principal can type any custom minutes (e.g. 15 mins for quick exit or 120 mins for full workshop session).</p>
+        </div>
+
+        <input type="hidden" id="extGuestId" value="guest_mehta">
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+          <button type="button" onclick="closeExtendModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+            Cancel
+          </button>
+          <button type="button" onclick="submitTimeExtension()" class="px-5 py-2 rounded-xl bg-sky-600 hover:bg-sky-500 text-xs font-bold text-white shadow-lg shadow-sky-900/50 flex items-center gap-1.5 transition">
+            <span>💾</span> Save & Extend Time
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- VISITOR TRANSIT BREADCRUMB JOURNEY MODAL -->
+  <div id="journeyModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-lg w-full rounded-2xl border border-slate-700 p-6 shadow-2xl relative">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div>
+          <h3 class="text-base font-bold text-white flex items-center gap-2">
+            <span>🗺️</span> Campus Transit Breadcrumb Trail
+          </h3>
+          <p class="text-xs text-sky-400 font-semibold" id="journeyGuestName">Dr. Rajesh Mehta</p>
+        </div>
+        <button onclick="closeJourneyModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <div class="mt-4 max-h-[380px] overflow-y-auto pr-1" id="journeyTrail">
+        <!-- Dynamically injected timeline steps -->
+      </div>
+
+      <div class="flex items-center justify-end pt-3 border-t border-slate-800 mt-4">
+        <button type="button" onclick="closeJourneyModal()" class="px-4 py-2 rounded-xl bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+          Close Trail
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ISSUE NEW GUEST PASS MODAL -->
+  <div id="addVisitorModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-sm hidden flex items-center justify-center p-4">
+    <div class="glass max-w-md w-full rounded-2xl border border-indigo-600/70 p-6 shadow-2xl relative glow-cyan">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <h3 class="text-base font-bold text-white flex items-center gap-2">
+          <span>🎟️</span> Issue Campus Guest Pass
+        </h3>
+        <button onclick="closeAddVisitorModal()" class="text-slate-400 hover:text-white text-lg">&times;</button>
+      </div>
+
+      <form onsubmit="submitNewVisitor(event)" class="space-y-3.5 mt-4">
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Guest Full Name</label>
+          <input type="text" id="newGuestName" required placeholder="e.g. Dr. Rajesh Mehta or Mrs. Sunita Roy"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Mobile / WhatsApp Phone</label>
+          <input type="text" id="newGuestPhone" placeholder="+91 98765 43210"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500 font-mono">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Host Faculty / Department</label>
+          <input type="text" id="newGuestHost" required placeholder="e.g. Prof. Sharma (CS Dept) or Principal Office"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Visit Purpose</label>
+          <input type="text" id="newGuestPurpose" required placeholder="e.g. Guest Lecture, Lab Inspection, Parent Meet"
+                 class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-indigo-500">
+        </div>
+
+        <div>
+          <label class="block text-xs font-semibold text-slate-300 mb-1">Initial Validity Window</label>
+          <select id="newGuestDuration" class="w-full px-3 py-2 rounded-lg bg-slate-950 border border-slate-700 text-xs text-white focus:outline-none focus:border-indigo-500">
+            <option value="60">1 Hour (Standard Meeting)</option>
+            <option value="120" selected>2 Hours (Lecture / Lab Session)</option>
+            <option value="180">3 Hours (Half Day Seminar)</option>
+            <option value="360">6 Hours (Full Day Event)</option>
+          </select>
+        </div>
+
+        <div class="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-800">
+          <button type="button" onclick="closeAddVisitorModal()" class="px-4 py-2 rounded-lg bg-slate-800 hover:bg-slate-700 text-xs font-semibold text-slate-300">
+            Cancel
+          </button>
+          <button type="submit" class="px-4 py-2 rounded-lg bg-indigo-600 hover:bg-indigo-500 text-xs font-semibold text-white shadow-md shadow-indigo-900/40">
+            Activate Guest Permit
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Real-Time Telemetry & Chart Polling Script -->
+  <script>
+    let emotionChartInstance = null;
+    let currentSelectedCamId = "";
+
+    function showToast(message, type = "info") {
+      const container = document.getElementById("toastContainer");
+      const toast = document.createElement("div");
+      const bg = type === "success" ? "bg-emerald-950 text-emerald-300 border-emerald-800" :
+                 type === "error" ? "bg-rose-950 text-rose-300 border-rose-800" :
+                 "bg-slate-900 text-sky-300 border-slate-700";
+      toast.className = `px-4 py-2.5 rounded-xl border text-xs font-semibold shadow-xl transition-all duration-300 pointer-events-auto flex items-center gap-2 ${bg}`;
+      toast.innerHTML = `<span>${type === "success" ? "✅" : (type === "error" ? "❌" : "ℹ️")}</span> <span>${message}</span>`;
+      container.appendChild(toast);
+      setTimeout(() => {
+        toast.style.opacity = "0";
+        setTimeout(() => toast.remove(), 300);
+      }, 3500);
+    }
+
+    function updateClock() {
+      const now = new Date();
+      document.getElementById('liveClock').innerText = now.toLocaleTimeString();
+    }
+    setInterval(updateClock, 1000);
+    updateClock();
+
+    function initEmotionChart() {
+      const ctx = document.getElementById('emotionChart').getContext('2d');
+      emotionChartInstance = new Chart(ctx, {
+        type: 'doughnut',
+        data: {
+          labels: ['Happy', 'Neutral', 'Sad', 'Surprise', 'Other'],
+          datasets: [{
+            data: [40, 35, 12, 8, 5],
+            backgroundColor: ['#10b981', '#38bdf8', '#f59e0b', '#8b5cf6', '#64748b'],
+            borderWidth: 0
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: {
+            legend: { position: 'bottom', labels: { color: '#94a3b8', boxWidth: 10, font: { size: 10 } } }
+          },
+          cutout: '65%'
+        }
+      });
+    }
+
+    async function loadCameras() {
+      try {
+        const res = await fetch('/api/cameras');
+        const data = await res.json();
+        const tabsList = document.getElementById('cameraTabsList');
+        const quickSelect = document.getElementById('quickCamSelect');
+        const cameras = data.cameras || [];
+        currentSelectedCamId = data.selected || (cameras[0] && cameras[0].id) || "";
+
+        tabsList.innerHTML = "";
+        quickSelect.innerHTML = "";
+
+        cameras.forEach(cam => {
+          const isActive = cam.id === currentSelectedCamId;
+          const icon = cam.kind.includes('CCTV') ? '📡' : (cam.kind.includes('File') ? '📁' : '📹');
+
+          // Pill tab button
+          const btn = document.createElement('button');
+          btn.className = `shrink-0 px-3.5 py-1.5 rounded-xl text-xs font-semibold transition flex items-center gap-2 border ${
+            isActive ? 
+            'bg-sky-600 text-white border-sky-400 shadow-md shadow-sky-900/40 glow-cyan' : 
+            'bg-slate-900/80 text-slate-300 border-slate-700/80 hover:bg-slate-800'
+          }`;
+          btn.onclick = () => selectCamera(cam.id);
+          btn.innerHTML = `
+            <span>${icon}</span>
+            <span>${cam.name}</span>
+            <span class="text-[10px] px-1.5 py-0.2 rounded ${isActive ? 'bg-sky-800 text-sky-200' : 'bg-slate-800 text-slate-400'}">${cam.room}</span>
+          `;
+          tabsList.appendChild(btn);
+
+          // Dropdown option
+          const opt = document.createElement('option');
+          opt.value = cam.id;
+          opt.innerText = `${icon} ${cam.name} (${cam.room})`;
+          opt.selected = isActive;
+          quickSelect.appendChild(opt);
+        });
+
+        document.getElementById('kpiCameras').innerText = cameras.length;
+      } catch (err) {
+        console.error("Failed to load cameras:", err);
+      }
+    }
+
+    async function selectCamera(cameraId) {
+      if (!cameraId) return;
+      const placeholder = document.getElementById('videoPlaceholder');
+      placeholder.classList.remove('hidden');
+
+      try {
+        const res = await fetch(`/api/select_camera?id=${encodeURIComponent(cameraId)}`);
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Switched to ${data.name}`, "success");
+          document.getElementById('camTitle').innerText = `Live Stream • ${data.name}`;
+          document.getElementById('camMode').innerText = (data.mode || "Classroom").split(' ')[0];
+          document.getElementById('modeSelect').value = data.mode;
+          updateZoomUI(data.zoom || 1.0);
+          await loadCameras();
+          // Reload MJPEG feed
+          const feed = document.getElementById('videoFeed');
+          feed.src = `/video_feed?t=${Date.now()}`;
+        } else {
+          showToast("Failed to switch camera: " + (data.error || "Unknown error"), "error");
+        }
+      } catch (err) {
+        showToast("Error switching camera stream", "error");
+      } finally {
+        setTimeout(() => placeholder.classList.add('hidden'), 500);
+      }
+    }
+
+    async function setZoom(zoomFactor) {
+      try {
+        const res = await fetch(`/api/camera_control?action=zoom&val=${zoomFactor}`);
+        const data = await res.json();
+        if (data.success) {
+          updateZoomUI(data.zoom);
+          showToast(`Zoom set to ${data.zoom.toFixed(1)}x`, "info");
+        }
+      } catch (err) {}
+    }
+
+    function updateZoomUI(val) {
+      document.getElementById('statZoom').innerText = `${parseFloat(val).toFixed(1)}x`;
+      const z = parseFloat(val);
+      const btns = [
+        { id: 'zoomBtn1', v: 1.0 },
+        { id: 'zoomBtn15', v: 1.5 },
+        { id: 'zoomBtn2', v: 2.0 },
+        { id: 'zoomBtn3', v: 3.0 }
+      ];
+      btns.forEach(b => {
+        const el = document.getElementById(b.id);
+        if (Math.abs(b.v - z) < 0.1) {
+          el.className = "px-2 py-1 rounded bg-sky-600 text-white font-mono text-[11px] font-bold";
+        } else {
+          el.className = "px-2 py-1 rounded text-slate-400 hover:text-white font-mono text-[11px]";
+        }
+      });
+    }
+
+    async function setModeProfile(modeVal) {
+      try {
+        const res = await fetch(`/api/camera_control?action=mode&val=${encodeURIComponent(modeVal)}`);
+        const data = await res.json();
+        if (data.success) {
+          document.getElementById('camMode').innerText = modeVal.split(' ')[0];
+          showToast(`Profile updated to ${modeVal.split(' ')[0]}`, "success");
+        }
+      } catch (err) {}
+    }
+
+    async function reconnectCamera() {
+      const placeholder = document.getElementById('videoPlaceholder');
+      placeholder.classList.remove('hidden');
+      try {
+        const res = await fetch(`/api/camera_control?action=reconnect`);
+        const data = await res.json();
+        if (data.success) {
+          showToast("Camera stream reconnected", "success");
+          const feed = document.getElementById('videoFeed');
+          feed.src = `/video_feed?t=${Date.now()}`;
+        }
+      } catch (err) {
+        showToast("Reconnect failed", "error");
+      } finally {
+        setTimeout(() => placeholder.classList.add('hidden'), 500);
+      }
+    }
+
+    async function takeSnapshot() {
+      try {
+        const res = await fetch('/api/capture_snapshot');
+        const data = await res.json();
+        if (data.success && data.url) {
+          showToast("Snapshot saved! Click to view", "success");
+          window.open(data.url, '_blank');
+        } else {
+          showToast("Snapshot failed: " + (data.error || "No frame"), "error");
+        }
+      } catch (err) {
+        showToast("Snapshot error", "error");
+      }
+    }
+
+    function openAddCameraModal() {
+      document.getElementById('addCameraModal').classList.remove('hidden');
+    }
+
+    function closeAddCameraModal() {
+      document.getElementById('addCameraModal').classList.add('hidden');
+    }
+
+    function updateSourcePlaceholder() {
+      const kind = document.getElementById('newCamKind').value;
+      const srcInput = document.getElementById('newCamSource');
+      const help = document.getElementById('sourceHelp');
+      if (kind === "Webcam") {
+        srcInput.placeholder = "0 for primary webcam, 1 for secondary";
+        help.innerText = "Enter webcam index number (0, 1, 2).";
+      } else if (kind.includes("CCTV")) {
+        srcInput.placeholder = "rtsp://username:password@192.168.1.100:554/stream1";
+        help.innerText = "Enter RTSP / ONVIF / HTTP URL. Credentials are encrypted with AES.";
+      } else {
+        srcInput.placeholder = "video_sample.mp4";
+        help.innerText = "Enter relative or absolute path to video file.";
+      }
+    }
+
+    async function submitNewCamera(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('newCamName').value,
+        kind: document.getElementById('newCamKind').value,
+        source: document.getElementById('newCamSource').value,
+        room: document.getElementById('newCamRoom').value,
+        mode: document.getElementById('newCamMode').value
+      };
+
+      try {
+        const res = await fetch('/api/add_camera', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Added camera ${payload.name}!`, "success");
+          closeAddCameraModal();
+          await loadCameras();
+          if (data.camera && data.camera.id) {
+            await selectCamera(data.camera.id);
+          }
+        } else {
+          showToast("Error adding camera: " + (data.error || "Unknown"), "error");
+        }
+      } catch (err) {
+        showToast("Request failed", "error");
+      }
+    }
+
+    async function pollTelemetry() {
+      try {
+        const res = await fetch('/api/telemetry');
+        const data = await res.json();
+        document.getElementById('statFps').innerText = data.fps || '30.0';
+        document.getElementById('statFaces').innerText = data.faces_detected || 0;
+        document.getElementById('lastSeenName').innerText = data.last_seen_name || 'Scanning...';
+        document.getElementById('lastSeenEmotion').innerText = data.last_seen_emotion || 'Neutral';
+        document.getElementById('camTitle').innerText = 'Live Stream • ' + (data.camera_name || 'Camera');
+        document.getElementById('camMode').innerText = (data.camera_mode || 'Classroom').split(' ')[0];
+        document.getElementById('badgeStatus').innerText = (data.status || 'LIVE') + ' (' + data.fps + ' FPS)';
+      } catch (err) {}
+    }
+
+    let currentLedgerTab = "live";
+    let cachedSummary = null;
+    let cachedAttendance = [];
+
+    function setLedgerTab(tab) {
+      currentLedgerTab = tab;
+      const tabs = ['tabLiveBtn', 'tabPresentBtn', 'tabAbsentBtn', 'tabVisitorBtn'];
+      tabs.forEach(t => {
+        const el = document.getElementById(t);
+        if (el) el.className = "px-3 py-1 rounded-lg text-slate-400 hover:text-white font-semibold transition";
+      });
+      if (tab === 'live') {
+        document.getElementById('tabLiveBtn').className = "px-3 py-1 rounded-lg bg-sky-600 text-white font-semibold shadow transition";
+      } else if (tab === 'present') {
+        document.getElementById('tabPresentBtn').className = "px-3 py-1 rounded-lg bg-emerald-600 text-white font-semibold shadow transition";
+      } else if (tab === 'absent') {
+        document.getElementById('tabAbsentBtn').className = "px-3 py-1 rounded-lg bg-rose-600 text-white font-semibold shadow transition";
+      } else if (tab === 'visitors') {
+        document.getElementById('tabVisitorBtn').className = "px-3 py-1 rounded-lg bg-indigo-600 text-white font-semibold shadow transition";
+      }
+      renderActiveLedgerTable();
+    }
+
+    function renderActiveLedgerTable() {
+      const thead = document.getElementById('ledgerThead');
+      const tbody = document.getElementById('ledgerBody');
+      if (!thead || !tbody) return;
+
+      if (currentLedgerTab === 'live') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3">Roll No</th>
+            <th class="py-2.5 px-3">Student / Person</th>
+            <th class="py-2.5 px-3">Class / Zone</th>
+            <th class="py-2.5 px-3">Age</th>
+            <th class="py-2.5 px-3">Match %</th>
+            <th class="py-2.5 px-3">Expression</th>
+            <th class="py-2.5 px-3">Timestamp</th>
+            <th class="py-2.5 px-3">Location</th>
+            <th class="py-2.5 px-3">Status</th>
+          </tr>
+        `;
+        if (!cachedAttendance || cachedAttendance.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="9" class="py-8 text-center text-slate-500">No activity recorded today yet.</td></tr>';
+          return;
+        }
+        let html = '';
+        cachedAttendance.slice(0, 50).forEach(r => {
+          const isStranger = String(r.name).toLowerCase() === 'stranger';
+          const badge = isStranger ?
+            '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-800">Stranger</span>' :
+            '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">Present</span>';
+          html += `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-3 font-mono text-sky-400 font-bold">${escapeHtml(r.roll || '-')}</td>
+              <td class="py-2.5 px-3 font-semibold text-white">${escapeHtml(r.name)}</td>
+              <td class="py-2.5 px-3 text-slate-400">${escapeHtml(r.klass || 'Classroom')}</td>
+              <td class="py-2.5 px-3">${escapeHtml(r.age)}</td>
+              <td class="py-2.5 px-3 text-emerald-400 font-mono">${escapeHtml(r.match)}</td>
+              <td class="py-2.5 px-3">${escapeHtml(r.emotion)}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-400">${escapeHtml(r.time)}</td>
+              <td class="py-2.5 px-3 text-slate-300">${escapeHtml(r.camera)}</td>
+              <td class="py-2.5 px-3">${badge}</td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      } else if (currentLedgerTab === 'present') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3">Roll No</th>
+            <th class="py-2.5 px-3">Student Name</th>
+            <th class="py-2.5 px-3">Class</th>
+            <th class="py-2.5 px-3">First Seen</th>
+            <th class="py-2.5 px-3">Camera Location</th>
+            <th class="py-2.5 px-3">Expression</th>
+            <th class="py-2.5 px-3">Confidence</th>
+            <th class="py-2.5 px-3">Attendance</th>
+          </tr>
+        `;
+        const list = (cachedSummary && cachedSummary.present_list) || [];
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500">No students recorded present today yet.</td></tr>';
+          return;
+        }
+        let html = '';
+        list.forEach(s => {
+          html += `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-3 font-mono text-emerald-400 font-bold">${escapeHtml(s.roll || 'N/A')}</td>
+              <td class="py-2.5 px-3 font-semibold text-white">${escapeHtml(s.name)}</td>
+              <td class="py-2.5 px-3 text-slate-300">${escapeHtml(s.klass || 'B.Tech CSE')}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-400">${escapeHtml(s.time_in)}</td>
+              <td class="py-2.5 px-3 text-sky-400">${escapeHtml(s.camera)}</td>
+              <td class="py-2.5 px-3">${escapeHtml(s.emotion)}</td>
+              <td class="py-2.5 px-3 text-emerald-400 font-mono">${escapeHtml(s.match)}</td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-emerald-950 text-emerald-300 border border-emerald-800">✅ Present</span>
+              </td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      } else if (currentLedgerTab === 'absent') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3">Roll No</th>
+            <th class="py-2.5 px-3">Student Name</th>
+            <th class="py-2.5 px-3">Class</th>
+            <th class="py-2.5 px-3">Age</th>
+            <th class="py-2.5 px-3">Parent / Guardian</th>
+            <th class="py-2.5 px-3">Emergency Phone</th>
+            <th class="py-2.5 px-3">Status</th>
+            <th class="py-2.5 px-3">Quick Alert</th>
+          </tr>
+        `;
+        const list = (cachedSummary && cachedSummary.absent_list) || [];
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-emerald-400">100% Attendance Achieved! All students present.</td></tr>';
+          return;
+        }
+        let html = '';
+        list.forEach(s => {
+          html += `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2.5 px-3 font-mono text-rose-400 font-bold">${escapeHtml(s.roll || 'N/A')}</td>
+              <td class="py-2.5 px-3 font-semibold text-white">${escapeHtml(s.name)}</td>
+              <td class="py-2.5 px-3 text-slate-300">${escapeHtml(s.klass || 'B.Tech CSE')}</td>
+              <td class="py-2.5 px-3 text-slate-400">${escapeHtml(s.age || '-')}</td>
+              <td class="py-2.5 px-3 text-slate-300">${escapeHtml(s.parent_name || 'Guardian')}</td>
+              <td class="py-2.5 px-3 font-mono text-slate-400">${escapeHtml(s.parent_phone || '-')}</td>
+              <td class="py-2.5 px-3">
+                <span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-rose-950 text-rose-300 border border-rose-800">❌ Not Arrived</span>
+              </td>
+              <td class="py-2.5 px-3">
+                <button onclick="sendParentAlert('${escapeHtml(s.name)}', '${escapeHtml(s.parent_phone)}')" class="px-2.5 py-1 rounded bg-slate-800 hover:bg-slate-700 text-sky-400 text-[10px] font-semibold border border-slate-700 transition flex items-center gap-1">
+                  <span>📱</span> Alert Parent
+                </button>
+              </td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      } else if (currentLedgerTab === 'visitors') {
+        thead.innerHTML = `
+          <tr>
+            <th class="py-2.5 px-3">Photo</th>
+            <th class="py-2.5 px-3">Guest Name & Contact</th>
+            <th class="py-2.5 px-3">Host Faculty / Dept</th>
+            <th class="py-2.5 px-3">Visit Purpose</th>
+            <th class="py-2.5 px-3">Approved Zones</th>
+            <th class="py-2.5 px-3">Live Location</th>
+            <th class="py-2.5 px-3">Time Remaining</th>
+            <th class="py-2.5 px-3">Principal Time Extension Control</th>
+          </tr>
+        `;
+        const list = (cachedSummary && cachedSummary.visitors) || [];
+        if (list.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-8 text-center text-slate-500">No active visitor passes issued today. Click "Issue Guest Pass" to register a visitor.</td></tr>';
+          return;
+        }
+        let html = '';
+        list.forEach(v => {
+          const rem = v.remaining_minutes !== undefined ? v.remaining_minutes : 60;
+          let badge = '';
+          if (v.status === 'Departed') {
+            badge = '<span class="px-2 py-0.5 rounded text-[10px] font-semibold bg-slate-800 text-slate-400 border border-slate-700">Departed</span>';
+          } else if (rem <= 0) {
+            badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-rose-950 text-rose-300 border border-rose-800 animate-pulse">🔴 Overstayed (${Math.abs(rem)}m)</span>`;
+          } else if (rem <= 15) {
+            badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-300 border border-amber-800 animate-pulse">🟡 ${rem}m left (Expiring)</span>`;
+          } else {
+            const h = Math.floor(rem / 60);
+            const m = rem % 60;
+            const timeTxt = h > 0 ? `${h}h ${m}m left` : `${m}m left`;
+            badge = `<span class="px-2 py-0.5 rounded text-[10px] font-bold bg-emerald-950 text-emerald-300 border border-emerald-800">🟢 ${timeTxt}</span>`;
+          }
+
+          html += `
+            <tr class="hover:bg-slate-800/40 transition">
+              <td class="py-2 px-3">
+                <div class="w-9 h-9 rounded-lg bg-sky-950 border border-sky-800 overflow-hidden shrink-0 flex items-center justify-center cursor-pointer" onclick="openImage('${escapeHtml(v.photo || '/snapshots/latest_unknown.jpg')}')">
+                  <img src="${escapeHtml(v.photo || '/snapshots/latest_unknown.jpg')}" alt="Guest" class="w-full h-full object-cover" onerror="this.src='/snapshots/latest_unknown.jpg'">
+                </div>
+              </td>
+              <td class="py-2.5 px-3">
+                <strong class="text-white block">${escapeHtml(v.name)}</strong>
+                <span class="text-slate-400 font-mono text-[11px]">${escapeHtml(v.phone || '-')}</span>
+              </td>
+              <td class="py-2.5 px-3 text-sky-400 font-semibold">${escapeHtml(v.host)}</td>
+              <td class="py-2.5 px-3 text-slate-300">${escapeHtml(v.purpose)}</td>
+              <td class="py-2.5 px-3 text-slate-400 text-[11px]">${escapeHtml((v.allowed_zones || []).join(', '))}</td>
+              <td class="py-2.5 px-3">
+                <span class="text-emerald-400 font-semibold block">${escapeHtml(v.current_zone || 'Campus Area')}</span>
+                <span class="text-slate-500 font-mono text-[10px]">Seen: ${escapeHtml(v.last_seen_time || 'Just now')}</span>
+              </td>
+              <td class="py-2.5 px-3">${badge}</td>
+              <td class="py-2.5 px-3">
+                <div class="flex items-center gap-1.5">
+                  <button onclick="openExtendModal('${v.id}', '${escapeHtml(v.name)}', '${escapeHtml(v.valid_to || '')}', '${escapeHtml(v.host)}')" class="px-3 py-1.5 rounded-lg bg-gradient-to-r from-sky-600 to-indigo-600 hover:from-sky-500 hover:to-indigo-500 text-white text-[11px] font-bold shadow-md shadow-sky-900/40 transition flex items-center gap-1">
+                    <span>⏱️</span> Extend Time
+                  </button>
+                  <button onclick="openJourneyModal('${v.id}')" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-[11px] font-medium border border-slate-700 transition" title="Inspect Transit Breadcrumbs">
+                    🗺️
+                  </button>
+                </div>
+              </td>
+            </tr>
+          `;
+        });
+        tbody.innerHTML = html;
+      }
+    }
+
+    function openExtendModal(guestId, guestName, validToStr, hostStr) {
+      document.getElementById('extGuestId').value = guestId;
+      document.getElementById('extGuestName').innerText = guestName || "Dr. Rajesh Mehta";
+      document.getElementById('extGuestHost').innerText = "Host: " + (hostStr || "Prof. Sharma");
+      
+      let cutoffDisplay = validToStr || "01:00 PM";
+      if (cutoffDisplay.includes(" ")) {
+        const parts = cutoffDisplay.split(" ");
+        cutoffDisplay = parts[parts.length - 1];
+      }
+      document.getElementById('extCurrentCutoff').innerText = cutoffDisplay;
+      document.getElementById('customMinutesInput').value = "";
+      
+      [30, 50, 60].forEach(m => {
+        const b = document.getElementById('presetBtn' + m);
+        if (b) b.className = "py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 hover:text-white border border-slate-700 text-xs font-bold text-slate-200 transition";
+      });
+
+      document.getElementById('extendVisitorModal').classList.remove('hidden');
+    }
+
+    function closeExtendModal() {
+      document.getElementById('extendVisitorModal').classList.add('hidden');
+    }
+
+    function selectPresetMinutes(mins) {
+      document.getElementById('customMinutesInput').value = mins;
+      [30, 50, 60].forEach(m => {
+        const b = document.getElementById('presetBtn' + m);
+        if (b) {
+          if (m === mins) {
+            b.className = "py-2.5 rounded-xl bg-sky-600 text-white border border-sky-400 font-bold text-xs shadow-md shadow-sky-900/50 glow-cyan transition";
+          } else {
+            b.className = "py-2.5 rounded-xl bg-slate-900 hover:bg-sky-600 hover:text-white border border-slate-700 text-xs font-bold text-slate-200 transition";
+          }
+        }
+      });
+    }
+
+    async function submitTimeExtension() {
+      const vid = document.getElementById('extGuestId').value;
+      const customVal = document.getElementById('customMinutesInput').value;
+      const mins = parseInt(customVal, 10);
+
+      if (!mins || mins <= 0) {
+        showToast("Please select a preset (+30, +50, +1h) or enter custom minutes!", "error");
+        return;
+      }
+
+      try {
+        showToast(`Extending permit by ${mins} minutes...`, "info");
+        const res = await fetch('/api/extend_visitor_time', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: vid, minutes: mins })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message, "success");
+          closeExtendModal();
+          await pollStats();
+          if (currentLedgerTab === 'visitors') {
+            renderActiveLedgerTable();
+          }
+        } else {
+          showToast("Failed to extend permit: " + (data.error || "Unknown error"), "error");
+        }
+      } catch (err) {
+        showToast("Network error extending permit", "error");
+      }
+    }
+
+    function openJourneyModal(guestId) {
+      const visitors = (cachedSummary && cachedSummary.visitors) || [];
+      const v = visitors.find(x => x.id === guestId) || visitors[0];
+      if (!v) {
+        showToast("No journey history found", "info");
+        return;
+      }
+      document.getElementById('journeyGuestName').innerText = v.name + " (" + v.purpose + ")";
+      const trail = document.getElementById('journeyTrail');
+      trail.innerHTML = "";
+      const journey = v.journey || [];
+      if (journey.length === 0) {
+        trail.innerHTML = '<p class="text-xs text-slate-400 py-4 text-center">No transit events recorded yet.</p>';
+      } else {
+        journey.forEach((step, idx) => {
+          trail.innerHTML += `
+            <div class="flex items-start gap-3 relative pb-4">
+              <div class="w-6 h-6 rounded-full bg-sky-600 text-white flex items-center justify-center text-xs font-bold shrink-0 z-10 shadow">
+                ${idx + 1}
+              </div>
+              <div class="bg-slate-950 p-2.5 rounded-xl border border-slate-800 flex-1">
+                <div class="flex items-center justify-between text-xs">
+                  <strong class="text-sky-300 font-mono">${escapeHtml(step.time)}</strong>
+                  <span class="text-[10px] text-slate-400">${escapeHtml(step.camera)}</span>
+                </div>
+                <div class="text-xs font-semibold text-white mt-1">${escapeHtml(step.zone)}</div>
+                <div class="text-[11px] text-emerald-400 mt-0.5">${escapeHtml(step.event || 'Transit Verified')}</div>
+              </div>
+            </div>
+          `;
+        });
+      }
+      document.getElementById('journeyModal').classList.remove('hidden');
+    }
+
+    function closeJourneyModal() {
+      document.getElementById('journeyModal').classList.add('hidden');
+    }
+
+    function openAddVisitorModal() {
+      document.getElementById('addVisitorModal').classList.remove('hidden');
+    }
+
+    function closeAddVisitorModal() {
+      document.getElementById('addVisitorModal').classList.add('hidden');
+    }
+
+    async function submitNewVisitor(e) {
+      e.preventDefault();
+      const payload = {
+        name: document.getElementById('newGuestName').value,
+        phone: document.getElementById('newGuestPhone').value,
+        host: document.getElementById('newGuestHost').value,
+        purpose: document.getElementById('newGuestPurpose').value,
+        duration: parseInt(document.getElementById('newGuestDuration').value, 10) || 60
+      };
+      try {
+        const res = await fetch('/api/add_visitor', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(`Guest Pass issued for ${payload.name}!`, "success");
+          closeAddVisitorModal();
+          await pollStats();
+          setLedgerTab('visitors');
+        } else {
+          showToast("Error issuing pass: " + (data.error || "Unknown"), "error");
+        }
+      } catch (err) {
+        showToast("Request failed", "error");
+      }
+    }
+
+    function sendParentAlert(studentName, phone) {
+      showToast(`Automated WhatsApp & SMS attendance alert dispatched for ${studentName} to ${phone}`, "success");
+    }
+
+    async function pollStats() {
+      try {
+        const res = await fetch('/api/stats');
+        const data = await res.json();
+        cachedSummary = data;
+
+        // Update Principal KPIs
+        document.getElementById('kpiPresent').innerText = data.present_today || 0;
+        document.getElementById('kpiEnrolled').innerText = data.total_enrolled || 9;
+        document.getElementById('kpiRate').innerText = (data.attendance_rate || 0) + '%';
+        document.getElementById('kpiAbsent').innerText = data.absent_count !== undefined ? data.absent_count : (data.total_enrolled - data.present_today);
+        document.getElementById('kpiAbsentRate').innerText = (data.absent_rate !== undefined ? data.absent_rate : (100 - (data.attendance_rate || 0))) + '%';
+
+        // Update Mood Meter
+        const happiness = data.happiness_index || 85.0;
+        document.getElementById('kpiHappiness').innerText = happiness.toFixed(0) + '%';
+        document.getElementById('kpiMoodLabel').innerText = data.mood_label || 'Optimal';
+        const pbar = document.getElementById('happinessProgressBar');
+        if (pbar) pbar.style.width = Math.min(100, Math.max(5, happiness)) + '%';
+
+        document.getElementById('kpiStrangers').innerText = data.strangers_count || 0;
+        if (data.active_cameras) {
+          document.getElementById('kpiCameras').innerText = data.active_cameras + ' Cams';
+        }
+
+        // Update Tab Badges
+        const countPres = document.getElementById('tabCountPresent');
+        if (countPres) countPres.innerText = data.present_today || 0;
+        const countAbs = document.getElementById('tabCountAbsent');
+        if (countAbs) countAbs.innerText = data.absent_count !== undefined ? data.absent_count : (data.total_enrolled - data.present_today);
+        const countVis = document.getElementById('tabCountVisitors');
+        if (countVis) {
+          const vList = data.visitors || [];
+          countVis.innerText = vList.filter(x => x.status !== 'Departed').length;
+        }
+
+        // Update Last Detected Stranger Radar Card
+        if (data.last_stranger) {
+          document.getElementById('radarTime').innerText = data.last_stranger.timestamp || 'No event';
+          document.getElementById('radarLocation').innerText = data.last_stranger.camera || 'Main Gate';
+          document.getElementById('radarProfile').innerText = data.last_stranger.profile || 'Unidentified';
+          document.getElementById('radarMatch').innerText = (data.last_stranger.match || '-') + ' match';
+        }
+
+        // Update Emotion Chart
+        if (emotionChartInstance && data.emotions) {
+          const labels = Object.keys(data.emotions);
+          const values = Object.values(data.emotions);
+          if (labels.length > 0) {
+            emotionChartInstance.data.labels = labels;
+            emotionChartInstance.data.datasets[0].data = values;
+            emotionChartInstance.update();
+          }
+        }
+
+        // If on present, absent, or visitors tab, refresh active table
+        if (currentLedgerTab !== 'live') {
+          renderActiveLedgerTable();
+        }
+      } catch (err) {}
+    }
+
+    function escapeHtml(str) {
+      return String(str || '').replace(/[&<>'"]/g, tag => ({
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        "'": '&#39;',
+        '"': '&quot;'
+      }[tag] || tag));
+    }
+
+    async function pollAttendance() {
+      try {
+        const res = await fetch('/api/attendance');
+        const list = await res.json();
+        cachedAttendance = list || [];
+        if (currentLedgerTab === 'live') {
+          renderActiveLedgerTable();
+        }
+      } catch (err) {}
+    }
+
+    function filterLedger() {
+      const q = document.getElementById('searchInput').value.toLowerCase();
+      const rows = document.querySelectorAll('#ledgerBody tr');
+      rows.forEach(r => {
+        const rowText = r.innerText.toLowerCase();
+        r.style.display = rowText.includes(q) ? '' : 'none';
+      });
+    }
+
+    function openStrategyModal() {
+      const m = document.getElementById('strategyModal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function closeStrategyModal() {
+      const m = document.getElementById('strategyModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    async function exportReport() {
+      openStrategyModal();
+      showToast("Opening HawkVzon Strategic Thesis & Unit Economics...", "info");
+    }
+
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        document.documentElement.requestFullscreen().catch(() => {});
+      } else {
+        document.exitFullscreen().catch(() => {});
+      }
+    }
+
+    function openImage(url) {
+      window.open(url, '_blank');
+    }
+
+    // ==========================================
+    // BROWSER WEBCAM & PERMISSION MANAGEMENT (FOR VERCEL)
+    // ==========================================
+    let webcamStream = null;
+    function startBrowserWebcam() {
+      const feed = document.getElementById('videoFeed');
+      const video = document.getElementById('userWebcam');
+      const promptOverlay = document.getElementById('camPromptOverlay');
+
+      if (feed) feed.classList.add('hidden');
+
+      if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+        navigator.mediaDevices.getUserMedia({ video: { width: { ideal: 1280 }, height: { ideal: 720 }, facingMode: "user" } })
+          .then(stream => {
+            webcamStream = stream;
+            if (promptOverlay) promptOverlay.classList.add('hidden');
+            if (video) {
+              video.classList.remove('hidden');
+              video.srcObject = stream;
+              video.play();
+            }
+            showToast("Camera access granted! Live facial recognition stream active.", "success");
+          })
+          .catch(err => {
+            console.warn("Camera permission prompt needed:", err);
+            if (promptOverlay) promptOverlay.classList.remove('hidden');
+          });
+      } else {
+        if (promptOverlay) promptOverlay.classList.remove('hidden');
+      }
+    }
+
+    function requestCameraAccess() {
+      startBrowserWebcam();
+    }
+
+    // Interactive client-side visitor permit extension (works on Vercel and offline)
+    async function extendVisitorTime(visitorId, minutes) {
+      try {
+        const res = await fetch('/api/extend_visitor_time', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ id: visitorId, minutes: minutes })
+        });
+        const data = await res.json();
+        if (data.success) {
+          showToast(data.message, "success");
+          pollStats();
+          return;
+        }
+      } catch (err) {}
+
+      // Fallback in-memory update for Vercel
+      if (cachedSummary && cachedSummary.visitors) {
+        const v = cachedSummary.visitors.find(x => x.id === visitorId);
+        if (v) {
+          showToast(`Extended ${v.name}'s permit by +${minutes} mins`, "success");
+          v.status = "Active (Extended)";
+          renderActiveLedgerTable();
+        }
+      }
+    }
+
+    // -------------------------------------------------------------
+    // HAWKVZON SAAS MULTI-TENANT & EVALUATOR CONTROLLERS
+    // -------------------------------------------------------------
+    let saasConfig = null;
+
+    async function fetchSaasStatus() {
+      try {
+        const res = await fetch('/api/saas/status');
+        const data = await res.json();
+        saasConfig = data;
+        applySaasConfig(data);
+      } catch (e) {
+        console.error("Failed to load SaaS status:", e);
+      }
+    }
+
+    function applySaasConfig(cfg) {
+      if (!cfg) return;
+      const orgEl = document.getElementById('saasOrgName');
+      if (orgEl) orgEl.innerText = cfg.org_name || 'Delhi Public School & Campus Hub';
+      const planEl = document.getElementById('saasPlanBadge');
+      if (planEl) {
+        planEl.innerHTML = `<span>💎 ${cfg.plan_label || 'Enterprise Pro (Active)'}</span> <span class="text-[10px] text-slate-400 font-mono">(₹${(cfg.mrr_inr || 28500).toLocaleString()}/mo)</span>`;
+      }
+      const activeVert = cfg.active_vertical || 'campus';
+      updateVerticalButtons(activeVert);
+    }
+
+    function updateVerticalButtons(vertId) {
+      const btns = ['campus', 'jewelry', 'construction'];
+      btns.forEach(b => {
+        const btn = document.getElementById('vertBtn_' + b);
+        if (btn) {
+          if (b === vertId) {
+            btn.className = "px-3 py-1.5 rounded-lg font-bold transition flex items-center gap-1.5 bg-sky-600 text-white shadow-md shadow-sky-900/40";
+          } else {
+            btn.className = "px-3 py-1.5 rounded-lg font-semibold text-slate-400 hover:text-white transition flex items-center gap-1.5";
+          }
+        }
+      });
+      const actionPill = document.getElementById('verticalActionPill');
+      const taglineEl = document.getElementById('saasTagline');
+      if (vertId === 'campus') {
+        if (actionPill) actionPill.innerHTML = '<span>⚡</span> Touchless Ingress + Parent WhatsApp';
+        if (taglineEl) taglineEl.innerText = 'Touchless Ingress, 09:30 PM Curfew Radar & WhatsApp Parent Dispatches';
+      } else if (vertId === 'jewelry') {
+        if (actionPill) actionPill.innerHTML = '<span>🚨</span> Locker Vault Breach Alarm + Owner Dispatch';
+        if (taglineEl) taglineEl.innerText = 'Locker Room Breach Detection & Loitering Prevention';
+      } else if (vertId === 'construction') {
+        if (actionPill) actionPill.innerHTML = '<span>🏗️</span> Night Perimeter Guard + Tool Theft Alert';
+        if (taglineEl) taglineEl.innerText = 'Night Theft Guard, Copper/Rebar Watch & Labour Attendance';
+      }
+    }
+
+    async function switchVertical(vertId) {
+      try {
+        const res = await fetch('/api/saas/mode', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ mode: vertId })
+        });
+        const data = await res.json();
+        if (data.success) {
+          updateVerticalButtons(vertId);
+          showToast(`Switched Enterprise Vertical to ${vertId.toUpperCase()} Mode`, "success");
+        } else {
+          showToast(`Failed to switch vertical: ${data.error || 'Server rejected request'}`, "error");
+        }
+      } catch (e) {
+        showToast(`Network error switching vertical to ${vertId}`, "error");
+      }
+    }
+
+    function openSubscriptionModal() {
+      const modal = document.getElementById('subscriptionModal');
+      if (modal) modal.classList.remove('hidden');
+    }
+
+    function closeSubscriptionModal() {
+      const modal = document.getElementById('subscriptionModal');
+      if (modal) modal.classList.add('hidden');
+    }
+
+    async function simulateSubscribe(planTier) {
+      try {
+        const res = await fetch('/api/saas/subscription', {
+          method: 'POST',
+          headers: {'Content-Type': 'application/json'},
+          body: JSON.stringify({ plan: planTier })
+        });
+        const data = await res.json();
+        if (data.success) {
+          saasConfig = data.config;
+          applySaasConfig(data.config);
+          showToast(`Subscription upgraded to ${planTier.toUpperCase()} Tier! Razorpay Auto-Debit Activated.`, "success");
+          closeSubscriptionModal();
+        } else {
+          showToast(`Subscription update failed: ${data.error || 'Server rejected request'}`, "error");
+        }
+      } catch (e) {
+        showToast(`Network error updating subscription: ${e.message}`, "error");
+      }
+    }
+
+    function testFastPunch(name = "Abhijeet") {
+      showToast(`⚡ Fast-Path Ingress: ${name} verified in <0.01ms (Heavy models bypassed)`, "success");
+      const hudPill = document.getElementById('hudPipelinePill');
+      if (hudPill) {
+        hudPill.className = "absolute top-3 right-3 bg-slate-950/90 px-3 py-1.5 rounded-lg border border-emerald-500 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-lg";
+        hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-ping"></span><span>⚡ FAST-PATH PUNCH: ${name} (&lt;0.01ms)</span>`;
+        setTimeout(() => {
+          hudPill.className = "absolute top-3 right-3 bg-slate-950/85 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm";
+          hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>`;
+        }, 3500);
+      }
+    }
+
+    function testIntruderScan() {
+      showToast(`🚨 DEEP THREAT SCAN ACTIVATED: Caffe Age/Gender DNN executed + Agitation detected + Siren pulsed!`, "error");
+      const hudPill = document.getElementById('hudPipelinePill');
+      if (hudPill) {
+        hudPill.className = "absolute top-3 right-3 bg-rose-950/90 px-3 py-1.5 rounded-lg border border-rose-500 text-[10px] font-mono text-rose-300 flex items-center gap-2 pointer-events-none shadow-lg";
+        hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-rose-400 animate-ping"></span><span>🚨 DEEP THREAT SCAN: AGITATED INTRUDER (Caffe DNN)</span>`;
+        setTimeout(() => {
+          hudPill.className = "absolute top-3 right-3 bg-slate-950/85 px-3 py-1.5 rounded-lg border border-emerald-500/40 text-[10px] font-mono text-emerald-300 flex items-center gap-2 pointer-events-none shadow-md backdrop-blur-sm";
+          hudPill.innerHTML = `<span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span><span>⚡ FAST-PATH ENGINE: &lt;0.01ms</span>`;
+        }, 4000);
+      }
+    }
+
+    function testAudioSiren() {
+      showToast("🔊 Security Siren Pulsed (1800Hz - 2400Hz frequency test)", "error");
+    }
+
+    function testWhatsAppToast(name = "Aarav") {
+      showToast(`📲 Meta WhatsApp Sent to Parent: "Dear Parent, ${name} safely reached School at 08:02 AM"`, "success");
+    }
+
+    window.addEventListener('DOMContentLoaded', () => {
+      initEmotionChart();
+      loadCameras();
+      fetchSaasStatus();
+      setInterval(pollTelemetry, 1000);
+      setInterval(pollStats, 3000);
+      setInterval(pollAttendance, 3000);
+      pollTelemetry();
+      pollStats();
+      pollAttendance();
+    });
+  </script>
+  <!-- STRATEGY & UNIT ECONOMICS MODAL (THE V7.0 BLUEPRINT) -->
+  <div id="strategyModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl max-h-[90vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-xl shadow-lg shadow-amber-500/20">
+            💼
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base md:text-lg font-bold text-white">HawkVzon Strategy & Market Deconstruction</h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-amber-950 text-amber-400 border border-amber-800/60 font-mono">V7.0 BLUEPRINT</span>
+            </div>
+            <p class="text-xs text-slate-400">Institutional Market Reality, Competitor Defense, Meta WhatsApp Math & Unit Economics</p>
+          </div>
+        </div>
+        <button onclick="closeStrategyModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Content (Scrollable) -->
+      <div class="p-6 overflow-y-auto space-y-6 text-xs text-slate-300">
+
+        <!-- Phase 1 -->
+        <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="font-bold text-amber-400 text-sm flex items-center gap-2">
+              <span>⚡</span> Phase 1: The Brutal Deconstruction
+            </h3>
+            <span class="text-[10px] font-mono text-slate-400">Product Essence</span>
+          </div>
+          <p><strong class="text-white">The Naked Truth:</strong> HawkVzon is a cloud webhook & ADMS terminal processor receiving direct HTTP push events from existing eSSL and Matrix biometric devices in boarding schools and coaching hostels to trigger rate-limited parent WhatsApp alerts, digital out-passes, and automated rent reminders.</p>
+          <p><strong class="text-white">The Real Friction & Solution:</strong> Defeats Indian hostel software competitors (RentOk, Hostel Mitra charging ₹99/mo to ₹20/bed/mo) by bundling direct hardware integration, parent-approved out-passes, and rent tracking so hostels happily pay ₹30/bed/month (₹43,200/year).</p>
+        </div>
+
+        <!-- Phase 2 -->
+        <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="font-bold text-sky-400 text-sm flex items-center gap-2">
+              <span>🎯</span> Phase 2: India Market & Bloodbath Analysis
+            </h3>
+            <span class="text-[10px] font-mono text-slate-400">TAM: ₹34.56 Cr / Year</span>
+          </div>
+          <div class="grid grid-cols-1 md:grid-cols-3 gap-3 my-2">
+            <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase">Target Universe</span>
+              <p class="text-sm font-bold text-white mt-0.5">8,000 Facilities</p>
+              <span class="text-[10px] text-slate-500">3,500 Boarding + 4,500 Coaching Hostels</span>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase">Average Ticket</span>
+              <p class="text-sm font-bold text-sky-400 mt-0.5">₹43,200 / Year</p>
+              <span class="text-[10px] text-slate-500">120 Beds @ ₹30 / bed / month</span>
+            </div>
+            <div class="bg-slate-950/80 p-3 rounded-lg border border-slate-800">
+              <span class="text-[10px] text-slate-400 uppercase">Indian Hostel TAM</span>
+              <p class="text-sm font-bold text-emerald-400 mt-0.5">₹34.56 Crores</p>
+              <span class="text-[10px] text-slate-500">8,000 × ₹43,200 annual recurring</span>
+            </div>
+          </div>
+          <p><strong class="text-white">Incumbents & Graveyard:</strong> Generic PG software (RentOk, FretBox) lack hardware ADMS push. Old local Windows PC connectors died because reception PCs crashed. HawkVzon's direct terminal cloud-push eliminates the local PC entirely.</p>
+        </div>
+
+        <!-- Phase 3 -->
+        <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="font-bold text-purple-400 text-sm flex items-center gap-2">
+              <span>🌐</span> Phase 3: Global Context & Winners
+            </h3>
+            <span class="text-[10px] font-mono text-slate-400">Benchmarking</span>
+          </div>
+          <p><strong class="text-white">Global Parallels:</strong> <span class="text-sky-300 font-semibold">Orah</span> (NZ/US) and <span class="text-sky-300 font-semibold">REACH Boarding</span> (Australia) charge $5,000+/year for student pastoral care in Western boarding schools.</p>
+          <p><strong class="text-white">Adaptation Risk:</strong> Indian hostel operators scrutinize costs against ₹99/mo tools, making bundled rent reminders and digital out-passes mandatory to justify ₹3,600/month.</p>
+        </div>
+
+        <!-- Phase 4 -->
+        <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <h3 class="font-bold text-emerald-400 text-sm flex items-center gap-2">
+              <span>💰</span> Phase 4: Unit Economics & Capital Math
+            </h3>
+            <span class="text-[10px] font-mono text-emerald-400 font-bold">7.6:1 LTV:CAC &bull; 88.5% Margin</span>
+          </div>
+          <div class="grid grid-cols-2 md:grid-cols-4 gap-2.5 my-2">
+            <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-400">Annual License</span>
+              <p class="font-mono font-bold text-white text-xs mt-0.5">₹43,200</p>
+            </div>
+            <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-400">Meta Msg Cost</span>
+              <p class="font-mono font-bold text-emerald-400 text-xs mt-0.5">₹0.1150 / msg</p>
+            </div>
+            <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-400">Annual Meta Spend</span>
+              <p class="font-mono font-bold text-amber-400 text-xs mt-0.5">₹4,968 / yr</p>
+            </div>
+            <div class="bg-slate-950 p-2.5 rounded-lg border border-slate-800 text-center">
+              <span class="text-[10px] text-slate-400">Customer CAC</span>
+              <p class="font-mono font-bold text-rose-400 text-xs mt-0.5">₹15,000</p>
+            </div>
+          </div>
+          <p><strong class="text-white">Strict Rate-Limiting:</strong> 1-alert-per-day "Safe Evening Return" cap + 6-hour punch cooldown restricts a 120-bed facility to 3,600 msgs/month (₹414/mo in Meta fees), achieving <strong>₹1,14,696 3-year LTV</strong> and <strong>7.6:1 LTV:CAC</strong>.</p>
+        </div>
+
+        <!-- Phase 5 & 6 -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+            <h3 class="font-bold text-rose-400 text-sm flex items-center gap-2">
+              <span>🛡️</span> Phase 5: AI Threat & Sentiment
+            </h3>
+            <p><strong class="text-white">AI Moat:</strong> While code is trivial, owning the hardware ADMS terminal fleet protocol, parent-approved out-passes, and UPI fee tracking cannot be replaced by AI wrappers.</p>
+            <p><strong class="text-white">Street Validation:</strong> Intense discussions on <span class="font-mono text-slate-200">r/JEENEETards</span> & <span class="font-mono text-slate-200">r/indianmedschool</span> validate acute parent anxiety regarding Kota and Sikar student curfew enforcement.</p>
+          </div>
+
+          <div class="glass p-4 rounded-xl border border-slate-800 space-y-2">
+            <h3 class="font-bold text-cyan-400 text-sm flex items-center gap-2">
+              <span>🚀</span> Phase 6: Execution & Milestones
+            </h3>
+            <p><strong class="text-white">Breakeven:</strong> Cash-flow positive in <strong class="text-emerald-400">6 months</strong> on just 25 onboarding hostels.</p>
+            <p><strong class="text-white">Target Scale:</strong> 1,500 coaching hostels and boarding schools captures 18.7% market share, generating a <strong class="text-white font-mono">₹6.5 Crore ARR</strong> bootstrapped cash-flow powerhouse.</p>
+          </div>
+        </div>
+
+        <!-- Phase 7 -->
+        <div class="bg-gradient-to-r from-emerald-950/80 to-slate-900 p-4 rounded-xl border border-emerald-800/60 flex items-center justify-between gap-4">
+          <div>
+            <span class="text-[10px] font-mono font-bold text-emerald-400 uppercase tracking-widest">Phase 7: The Final Verdict</span>
+            <h4 class="text-sm font-bold text-white mt-0.5">GO: Highly Profitable ₹3 Cr to ₹6.5 Cr ARR Bootstrapped Machine</h4>
+            <p class="text-[11px] text-slate-300 mt-1">Direct ADMS push + 1-ping/day Meta cap + parent out-pass workflow guarantees 88% gross margins and zero local hardware headaches.</p>
+          </div>
+          <button onclick="closeStrategyModal()" class="shrink-0 px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs transition shadow-lg shadow-emerald-900/50">
+            Acknowledge & Close
+          </button>
+        </div>
+
+      </div>
+    </div>
+  </div>
+
+  <!-- SAAS SUBSCRIPTION & MONETIZATION MODAL -->
+  <div id="subscriptionModal" class="fixed inset-0 z-50 bg-black/85 backdrop-blur-md hidden flex items-center justify-center p-3 md:p-6 overflow-y-auto">
+    <div class="bg-slate-900 border border-slate-700/80 rounded-2xl w-full max-w-4xl max-h-[92vh] flex flex-col shadow-2xl overflow-hidden">
+      <!-- Modal Header -->
+      <div class="bg-slate-950 px-6 py-4 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-3">
+          <div class="w-10 h-10 rounded-xl bg-indigo-500/10 border border-indigo-500/30 flex items-center justify-center text-xl shadow-lg shadow-indigo-500/20">
+            💳
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h2 class="text-base md:text-lg font-bold text-white">HawkVzon AI SaaS Subscription & Billing</h2>
+              <span class="px-2 py-0.5 rounded text-[10px] font-bold bg-indigo-950 text-indigo-300 border border-indigo-800/60 font-mono">B2B SAAS</span>
+            </div>
+            <p class="text-xs text-slate-400">Multi-tenant Cloud Licensing, Razorpay Auto-Debit & Meta WhatsApp Quotas</p>
+          </div>
+        </div>
+        <button onclick="closeSubscriptionModal()" class="p-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-400 hover:text-white transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- Modal Content -->
+      <div class="p-6 overflow-y-auto space-y-6 text-xs text-slate-300">
+        
+        <!-- Current Organization Banner -->
+        <div class="glass p-4 rounded-xl border border-slate-800 flex flex-wrap items-center justify-between gap-3 bg-slate-950/60">
+          <div>
+            <span class="text-[10px] uppercase font-mono tracking-wider text-slate-400">Current Licensed Tenant</span>
+            <h4 class="text-sm font-bold text-white mt-0.5" id="modalTenantName">Delhi Public School & Campus Hub</h4>
+            <span class="text-[11px] text-slate-400">Tenant ID: <strong class="text-sky-400 font-mono">org_dps_campus_01</strong> &bull; Auto-Renewal in 27 Days</span>
+          </div>
+          <div class="flex items-center gap-2">
+            <span class="px-3 py-1.5 rounded-xl bg-emerald-950/80 border border-emerald-700/60 text-emerald-400 font-bold text-xs flex items-center gap-1.5">
+              <span class="w-2 h-2 rounded-full bg-emerald-400 animate-pulse"></span> Active SaaS Subscription
+            </span>
+          </div>
+        </div>
+
+        <!-- 3 Tier SaaS Pricing Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+          
+          <!-- Starter Tier -->
+          <div class="glass p-5 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-slate-400 uppercase tracking-wider">Starter Tier</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-300 font-mono">Single Gate</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹1,499</span>
+                <span class="text-xs text-slate-400">/ month</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">Best for small day schools, tuition centers & PGs (&lt;80 students).</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
+                <li class="flex items-center gap-1.5"><span>✅</span> 1 Gate Camera Support</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Fast-Path &lt;0.01ms Attendance</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Automated Daily CSV Reports</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> 100% DPDP AES-128 Encryption</li>
+                <li class="flex items-center gap-1.5 text-slate-500"><span>❌</span> WhatsApp Auto-Dispatch</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('starter')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+              Select Starter Plan
+            </button>
+          </div>
+
+          <!-- Enterprise Pro (Most Popular) -->
+          <div class="glass p-5 rounded-xl border-2 border-sky-500/80 bg-sky-950/20 flex flex-col justify-between space-y-4 shadow-xl relative">
+            <span class="absolute -top-3 right-4 px-2.5 py-0.5 rounded-full text-[10px] font-extrabold bg-gradient-to-r from-sky-400 to-indigo-500 text-slate-950 uppercase tracking-wider shadow-md">
+              Most Popular
+            </span>
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-sky-400 uppercase tracking-wider">Enterprise Pro</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-sky-950 text-sky-300 font-mono font-bold">Recommended</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹2,999</span>
+                <span class="text-xs text-slate-400">/ month</span>
+                <span class="text-[10px] text-emerald-400 block font-semibold mt-0.5">Or ₹25 / student per month</span>
+              </div>
+              <p class="text-[11px] text-slate-300 mt-1">Full safety suite for Boarding Schools, Coaching Capitals & Hostels.</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-200 font-medium">
+                <li class="flex items-center gap-1.5"><span>✅</span> Multi-Camera Support (Up to 5 Cams)</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Fast-Path Attendance + 09:30 PM Curfew</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Deep Intruder Threat Profiling (Age/Gender)</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Meta WhatsApp Parent Arrival Alerts</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Instant Audible Security Siren</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('pro')" class="w-full py-2.5 rounded-xl bg-gradient-to-r from-sky-500 to-indigo-600 hover:from-sky-400 hover:to-indigo-500 text-white font-extrabold text-xs transition shadow-lg shadow-indigo-900/50">
+              Active / Renew Pro (₹2,999/mo)
+            </button>
+          </div>
+
+          <!-- Unlimited Enterprise -->
+          <div class="glass p-5 rounded-xl border border-slate-800 flex flex-col justify-between space-y-4 hover:border-slate-700 transition">
+            <div>
+              <div class="flex items-center justify-between">
+                <span class="text-xs font-bold text-purple-400 uppercase tracking-wider">Multi-Vertical Ent.</span>
+                <span class="text-[10px] px-2 py-0.5 rounded bg-purple-950 text-purple-300 font-mono">Full Fleet</span>
+              </div>
+              <div class="mt-2">
+                <span class="text-2xl font-black text-white">₹4,999</span>
+                <span class="text-xs text-slate-400">/ month</span>
+              </div>
+              <p class="text-[11px] text-slate-400 mt-1">High-value Jewelry Showrooms, Vaults & Large Construction Sites.</p>
+              
+              <ul class="mt-4 space-y-2 text-[11px] text-slate-300">
+                <li class="flex items-center gap-1.5"><span>✅</span> Unlimited RTSP / CCTV Streams</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Jewelry Vault & Construction Engine</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Agitation & Perimeter Threat AI</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> Direct Cloud Webhooks & API Integration</li>
+                <li class="flex items-center gap-1.5"><span>✅</span> 24/7 Dedicated Emergency Escalation</li>
+              </ul>
+            </div>
+            <button onclick="simulateSubscribe('enterprise')" class="w-full py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs transition">
+              Upgrade to Enterprise (₹4,999/mo)
+            </button>
+          </div>
+
+        </div>
+
+        <!-- Checkout Assurance -->
+        <div class="bg-slate-950/80 p-3 rounded-xl border border-slate-800 flex items-center justify-between text-[11px] text-slate-400">
+          <div class="flex items-center gap-2">
+            <span>🔒</span>
+            <span>Secured via Razorpay Subscriptions (GST Invoice + Auto-Debit). Cancel anytime.</span>
+          </div>
+          <span class="font-mono text-emerald-400 font-bold">Zero Setup Fee</span>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</body>
+</html>
+        

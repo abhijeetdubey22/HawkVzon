@@ -1569,7 +1569,9 @@ class CommandCenterHandler(BaseHTTPRequestHandler):
         return self.get_principal_summary()
 
     def render_dashboard(self):
-        index_file = os.path.join(BASE_DIR, "index.html")
+        index_file = os.path.join(BASE_DIR, "saas_dashboard.html")
+        if not os.path.exists(index_file):
+            index_file = os.path.join(BASE_DIR, "index.html")
         if os.path.exists(index_file):
             try:
                 with open(index_file, "r", encoding="utf-8") as f:
