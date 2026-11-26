@@ -266,6 +266,9 @@
             <button onclick="toggleWebcam()" id="webcam-btn" class="px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer font-semibold">
               <i class="fa-solid fa-video" id="webcam-icon"></i> <span id="webcam-text">Live Cam</span>
             </button>
+            <button onclick="flipCamera()" id="flip-cam-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-600 transition flex items-center gap-1.5 cursor-pointer font-semibold" title="Switch Front / Back Camera">
+              <i class="fa-solid fa-camera-rotate text-cyan-400"></i> <span id="flip-cam-text">Back</span>
+            </button>
             <span class="px-2 py-1 bg-slate-800 text-cyan-400 rounded border border-slate-700">30 FPS</span>
             <span class="hidden sm:inline-block px-2 py-1 bg-slate-800 text-emerald-400 rounded border border-slate-700">AES-128 ON-PREM</span>
           </div>
@@ -737,47 +740,71 @@
     const webcamVideo = document.getElementById('webcam-video');
     let useRealWebcam = false;
     let webcamStream = null;
-
     let isWebcamPending = false;
+    // Default to back camera ('environment') on mobile phones, front ('user') on laptops
+    let cameraFacing = (window.innerWidth < 768 || navigator.maxTouchPoints > 0) ? 'environment' : 'user';
+
+    async function startCameraStream() {
+      const btn = document.getElementById('webcam-btn');
+      const txt = document.getElementById('webcam-text');
+      const flipBtn = document.getElementById('flip-cam-btn');
+      const flipTxt = document.getElementById('flip-cam-text');
+
+      isWebcamPending = true;
+      btn.disabled = true;
+      flipBtn.disabled = true;
+      let acquiredStream = null;
+      try {
+        if (webcamStream) {
+          webcamStream.getTracks().forEach(t => t.stop());
+          webcamStream = null;
+        }
+        acquiredStream = await navigator.mediaDevices.getUserMedia({
+          video: { facingMode: { ideal: cameraFacing }, width: { ideal: 1280 }, height: { ideal: 720 } }
+        });
+        webcamStream = acquiredStream;
+        webcamVideo.srcObject = webcamStream;
+        await webcamVideo.play();
+        useRealWebcam = true;
+        txt.innerText = 'Sim Floor';
+        btn.className = 'px-3 py-1.5 min-h-[38px] bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded-lg border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer font-semibold';
+        flipBtn.classList.remove('hidden');
+        flipTxt.innerText = cameraFacing === 'environment' ? 'Back' : 'Front';
+      } catch (err) {
+        if (acquiredStream) {
+          acquiredStream.getTracks().forEach(t => t.stop());
+        }
+        alert('Could not access Camera: ' + err.message + '\nPlease allow camera permission in browser.');
+      } finally {
+        isWebcamPending = false;
+        btn.disabled = false;
+        flipBtn.disabled = false;
+      }
+    }
 
     async function toggleWebcam() {
       if (isWebcamPending) return;
       const btn = document.getElementById('webcam-btn');
       const txt = document.getElementById('webcam-text');
+      const flipBtn = document.getElementById('flip-cam-btn');
       if (!useRealWebcam) {
-        isWebcamPending = true;
-        btn.disabled = true;
-        let acquiredStream = null;
-        try {
-          acquiredStream = await navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } });
-          if (useRealWebcam) {
-            acquiredStream.getTracks().forEach(t => t.stop());
-            return;
-          }
-          webcamStream = acquiredStream;
-          webcamVideo.srcObject = webcamStream;
-          await webcamVideo.play();
-          useRealWebcam = true;
-          txt.innerText = 'Use Simulated Floor';
-          btn.className = 'px-2.5 py-1 bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer';
-        } catch (err) {
-          if (acquiredStream) {
-            acquiredStream.getTracks().forEach(t => t.stop());
-          }
-          alert('Could not access Laptop Webcam: ' + err.message + '\nPlease allow camera permission in browser.');
-        } finally {
-          isWebcamPending = false;
-          btn.disabled = false;
-        }
+        await startCameraStream();
       } else {
         useRealWebcam = false;
         if (webcamStream) {
           webcamStream.getTracks().forEach(t => t.stop());
           webcamStream = null;
         }
-        txt.innerText = 'Use Laptop Cam';
-        btn.className = 'px-2.5 py-1 bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer';
+        txt.innerText = 'Live Cam';
+        btn.className = 'px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer font-semibold';
+        flipBtn.classList.add('hidden');
       }
+    }
+
+    async function flipCamera() {
+      if (isWebcamPending || !useRealWebcam) return;
+      cameraFacing = cameraFacing === 'environment' ? 'user' : 'environment';
+      await startCameraStream();
     }
 
     // Resize canvas
@@ -798,12 +825,16 @@
       if (!canvas.width) resizeCanvas();
 
       if (useRealWebcam && webcamVideo.readyState >= 2) {
-        // Render Live Laptop Webcam (mirrored horizontally for natural demo feel)
-        ctx.save();
-        ctx.translate(canvas.width, 0);
-        ctx.scale(-1, 1);
-        ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
-        ctx.restore();
+        // Mirror only front camera ('user'); keep back camera ('environment') natural
+        if (cameraFacing === 'user') {
+          ctx.save();
+          ctx.translate(canvas.width, 0);
+          ctx.scale(-1, 1);
+          ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+          ctx.restore();
+        } else {
+          ctx.drawImage(webcamVideo, 0, 0, canvas.width, canvas.height);
+        }
 
         // Subtle dark HUD vignette for text readability
         ctx.fillStyle = 'rgba(7, 11, 20, 0.25)';
