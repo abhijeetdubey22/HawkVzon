@@ -1,14 +1,26 @@
+import argparse
 import os
 import shutil
 from pptx import Presentation
 from pptx.util import Inches, Pt
 from pptx.dml.color import RGBColor
 
-TEMPLATE_PATH = r"c:\Users\Abhijeet\Desktop\NavUtkarsh_X_Leo_Hackathon_2026_Idea_Submission_Template.pptx"
-BACKUP_PATH = r"c:\Users\Abhijeet\Desktop\NavUtkarsh_X_Leo_Hackathon_2026_Idea_Submission_Template_ORIGINAL_BACKUP.pptx"
-SUBMISSION_PATH = r"c:\Users\Abhijeet\Desktop\NavUtkarsh_HawkVzon_FactoryPulse_Submission.pptx"
+DESKTOP_DIR = os.path.join(os.path.expanduser("~"), "Desktop")
+DEFAULT_TEMPLATE = os.path.join(DESKTOP_DIR, "NavUtkarsh_X_Leo_Hackathon_2026_Idea_Submission_Template.pptx")
+DEFAULT_SUBMISSION = os.path.join(DESKTOP_DIR, "NavUtkarsh_HawkVzon_FactoryPulse_Submission.pptx")
 
-if not os.path.exists(BACKUP_PATH):
+parser = argparse.ArgumentParser(description="Populate NavUtkarsh Hackathon PPTX template.")
+parser.add_argument("--template", default=DEFAULT_TEMPLATE, help="Path to template PPTX")
+parser.add_argument("--output", default=DEFAULT_SUBMISSION, help="Path to save submission PPTX")
+parser.add_argument("--video-url", default=os.environ.get("FACTORYPULSE_VIDEO_URL", "https://youtu.be/HawkVzon-FactoryPulse-Demo"), help="Demo video URL")
+args, _ = parser.parse_known_args()
+
+TEMPLATE_PATH = args.template
+BACKUP_PATH = TEMPLATE_PATH.replace(".pptx", "_ORIGINAL_BACKUP.pptx")
+SUBMISSION_PATH = args.output
+VIDEO_URL = args.video_url
+
+if not os.path.exists(BACKUP_PATH) and os.path.exists(TEMPLATE_PATH):
     shutil.copy2(TEMPLATE_PATH, BACKUP_PATH)
     print("Created backup of original template.")
 
@@ -182,7 +194,7 @@ for idx in [32, 33, 34, 35, 36]:
 s6 = prs.slides[5]
 set_text(s6.shapes[9], "https://github.com/abhijeetdubey22/HawkVzon", Pt(11), True, RGBColor(6, 182, 212))
 set_text(s6.shapes[10], "Live Edge Command Center hosted on http://localhost:3000 (1-Click Desktop Launcher)", Pt(9.5))
-set_text(s6.shapes[18], "https://youtu.be/HawkVzon-FactoryPulse-Demo", Pt(11), True, RGBColor(6, 182, 212))
+set_text(s6.shapes[18], VIDEO_URL, Pt(11), True, RGBColor(6, 182, 212))
 set_text(s6.shapes[19], "3-Minute Video Pitch: 6 Management Questions + Kill Switch & WhatsApp Demonstration", Pt(9.5))
 
 set_text(s6.shapes[23], "HawkVzon Live Optical CCTV Feed\n30 FPS Face Match + 2-Meter Machine Perimeter", Pt(9.5), True)

@@ -1,10 +1,13 @@
 import os
+import sys
+import urllib.parse
 import urllib.request
 from PIL import Image, ImageDraw, ImageFont
 from pptx import Presentation
 from pptx.util import Inches
 
-DIR = r"c:\Users\Abhijeet\Desktop\face-emotion-project-paused-work"
+DIR = os.path.dirname(os.path.abspath(__file__))
+DESKTOP_DIR = os.path.join(os.path.expanduser("~"), "Desktop")
 SEGOEI_B = r"C:\Windows\Fonts\segoeuib.ttf"
 SEGOEI = r"C:\Windows\Fonts\segoeui.ttf"
 CONSOLA_B = r"C:\Windows\Fonts\consolab.ttf"
@@ -18,23 +21,29 @@ def fetch_qr(url_data, out_path):
     req = urllib.request.Request(api_url, headers={"User-Agent": "Mozilla/5.0"})
     try:
         with urllib.request.urlopen(req, timeout=8) as resp:
-            with open(out_path, "wb") as f:
+            tmp_path = out_path + ".tmp"
+            with open(tmp_path, "wb") as f:
                 f.write(resp.read())
+            os.replace(tmp_path, out_path)
         print(f"Downloaded QR code: {out_path}")
         return True
     except Exception as e:
-        print(f"Failed to fetch QR online ({e}), generating fallback...")
-        img = Image.new("RGB", (400, 400), (255, 255, 255))
-        d = ImageDraw.Draw(img)
-        d.rectangle([20, 20, 380, 380], outline=(0, 0, 0), width=4)
-        d.text((50, 180), "QR CODE SCANNABLE", fill=(0, 0, 0))
-        img.save(out_path)
-        return True
+        if os.path.exists(out_path):
+            print(f"QR service unreachable ({e}); preserving existing valid QR asset: {out_path}")
+            return True
+        raise RuntimeError(f"Failed to fetch QR code for {url_data}: {e}") from e
+
+proto_url = os.environ.get("FACTORYPULSE_PROTO_URL", "https://github.com/abhijeetdubey22/HawkVzon")
+video_url = os.environ.get("FACTORYPULSE_VIDEO_URL", "https://youtu.be/HawkVzon-FactoryPulse-Demo")
+if "--video-url" in sys.argv:
+    v_idx = sys.argv.index("--video-url")
+    if v_idx + 1 < len(sys.argv):
+        video_url = sys.argv[v_idx + 1]
 
 qr_proto_path = os.path.join(DIR, "qr_prototype.png")
 qr_video_path = os.path.join(DIR, "qr_video.png")
-fetch_qr("https://github.com/abhijeetdubey22/HawkVzon", qr_proto_path)
-fetch_qr("https://youtu.be/HawkVzon-FactoryPulse-Demo", qr_video_path)
+fetch_qr(proto_url, qr_proto_path)
+fetch_qr(video_url, qr_video_path)
 
 # ==============================================================================
 # 2. GENERATE ULTRA-CRISP UI SCREENSHOT 1: CCTV OPTICAL STREAM
@@ -176,10 +185,13 @@ print(f"Generated {shot3_path}")
 # 5. INSERT ALL IMAGES INTO SLIDE 6 OF PRESENTATION
 # ==============================================================================
 PPT_TARGETS = [
-    r"c:\Users\Abhijeet\Desktop\NavUtkarsh_HawkVzon_FactoryPulse_Submission.pptx"
+    os.environ.get("FACTORYPULSE_SUBMISSION_PPT", os.path.join(DESKTOP_DIR, "NavUtkarsh_HawkVzon_FactoryPulse_Submission.pptx"))
 ]
 
 for pth in PPT_TARGETS:
+    if not os.path.exists(pth):
+        print(f"Skipping missing deck: {pth}")
+        continue
     prs = Presentation(pth)
     s6 = prs.slides[5]
     
@@ -213,22 +225,23 @@ for pth in PPT_TARGETS:
     prs.save(pth)
     print(f"Updated Slide 6 in {pth} with 2 QR codes and 3 UI screenshots!")
 
-# Also update template if unlocked
+# Also update template if unlocked and present
 try:
-    tpl_path = r"c:\Users\Abhijeet\Desktop\NavUtkarsh_X_Leo_Hackathon_2026_Idea_Submission_Template.pptx"
-    prs_tpl = Presentation(tpl_path)
-    s6_tpl = prs_tpl.slides[5]
-    s6_tpl.shapes[12].text_frame.text = ""
-    s6_tpl.shapes[21].text_frame.text = ""
-    s6_tpl.shapes[23].text_frame.text = ""
-    s6_tpl.shapes[25].text_frame.text = ""
-    s6_tpl.shapes[27].text_frame.text = ""
-    s6_tpl.shapes.add_picture(qr_proto_path, s6_tpl.shapes[11].left + Inches(0.05), s6_tpl.shapes[11].top + Inches(0.05), s6_tpl.shapes[11].width - Inches(0.1), s6_tpl.shapes[11].height - Inches(0.1))
-    s6_tpl.shapes.add_picture(qr_video_path, s6_tpl.shapes[20].left + Inches(0.05), s6_tpl.shapes[20].top + Inches(0.05), s6_tpl.shapes[20].width - Inches(0.1), s6_tpl.shapes[20].height - Inches(0.1))
-    s6_tpl.shapes.add_picture(shot1_path, s6_tpl.shapes[22].left + Inches(0.02), s6_tpl.shapes[22].top + Inches(0.02), s6_tpl.shapes[22].width - Inches(0.04), s6_tpl.shapes[22].height - Inches(0.04))
-    s6_tpl.shapes.add_picture(shot2_path, s6_tpl.shapes[24].left + Inches(0.02), s6_tpl.shapes[24].top + Inches(0.02), s6_tpl.shapes[24].width - Inches(0.04), s6_tpl.shapes[24].height - Inches(0.04))
-    s6_tpl.shapes.add_picture(shot3_path, s6_tpl.shapes[26].left + Inches(0.02), s6_tpl.shapes[26].top + Inches(0.02), s6_tpl.shapes[26].width - Inches(0.04), s6_tpl.shapes[26].height - Inches(0.04))
-    prs_tpl.save(tpl_path)
-    print("Updated original template file successfully!")
+    tpl_path = os.environ.get("FACTORYPULSE_TEMPLATE_PPT", os.path.join(DESKTOP_DIR, "NavUtkarsh_X_Leo_Hackathon_2026_Idea_Submission_Template.pptx"))
+    if os.path.exists(tpl_path):
+        prs_tpl = Presentation(tpl_path)
+        s6_tpl = prs_tpl.slides[5]
+        s6_tpl.shapes[12].text_frame.text = ""
+        s6_tpl.shapes[21].text_frame.text = ""
+        s6_tpl.shapes[23].text_frame.text = ""
+        s6_tpl.shapes[25].text_frame.text = ""
+        s6_tpl.shapes[27].text_frame.text = ""
+        s6_tpl.shapes.add_picture(qr_proto_path, s6_tpl.shapes[11].left + Inches(0.05), s6_tpl.shapes[11].top + Inches(0.05), s6_tpl.shapes[11].width - Inches(0.1), s6_tpl.shapes[11].height - Inches(0.1))
+        s6_tpl.shapes.add_picture(qr_video_path, s6_tpl.shapes[20].left + Inches(0.05), s6_tpl.shapes[20].top + Inches(0.05), s6_tpl.shapes[20].width - Inches(0.1), s6_tpl.shapes[20].height - Inches(0.1))
+        s6_tpl.shapes.add_picture(shot1_path, s6_tpl.shapes[22].left + Inches(0.02), s6_tpl.shapes[22].top + Inches(0.02), s6_tpl.shapes[22].width - Inches(0.04), s6_tpl.shapes[22].height - Inches(0.04))
+        s6_tpl.shapes.add_picture(shot2_path, s6_tpl.shapes[24].left + Inches(0.02), s6_tpl.shapes[24].top + Inches(0.02), s6_tpl.shapes[24].width - Inches(0.04), s6_tpl.shapes[24].height - Inches(0.04))
+        s6_tpl.shapes.add_picture(shot3_path, s6_tpl.shapes[26].left + Inches(0.02), s6_tpl.shapes[26].top + Inches(0.02), s6_tpl.shapes[26].width - Inches(0.04), s6_tpl.shapes[26].height - Inches(0.04))
+        prs_tpl.save(tpl_path)
+        print("Updated original template file successfully!")
 except Exception as e:
     print("Template file was busy/locked by PowerPoint:", e)

@@ -129,7 +129,8 @@ for title, desc, badge, badge_color in cards_c3:
     draw.text((col3_box[0] + 35, c3_y + 109), badge, font=font_badge, fill=badge_color)
     c3_y += 165
 
-# Save high-res PNG image
-OUT_PATH = r"c:\Users\Abhijeet\Desktop\face-emotion-project-paused-work\factorypulse_architecture.png"
+# Save high-res PNG image relative to project directory
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+OUT_PATH = os.environ.get("FACTORYPULSE_ARCH_OUT", os.path.join(BASE_DIR, "factorypulse_architecture.png"))
 img.save(OUT_PATH, "PNG", dpi=(300, 300))
 print(f"Generated architecture diagram successfully: {OUT_PATH}")
