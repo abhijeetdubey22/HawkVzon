@@ -6,6 +6,7 @@
   <title>FactoryPulse AI — Smart Industrial Workforce, Production & Safety Platform</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
+  <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.min.js"></script>
   <style>
     @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
     
@@ -269,7 +270,10 @@
             <button onclick="flipCamera()" id="flip-cam-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-600 transition flex items-center gap-1.5 cursor-pointer font-semibold" title="Switch Front / Back Camera">
               <i class="fa-solid fa-camera-rotate text-cyan-400"></i> <span id="flip-cam-text">Back</span>
             </button>
-            <span class="px-2 py-1 bg-slate-800 text-cyan-400 rounded border border-slate-700">30 FPS</span>
+            <button onclick="enrollCurrentFace()" id="enroll-face-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 rounded-lg border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer font-semibold" title="Enroll visible face for 128-D recognition">
+              <i class="fa-solid fa-user-plus text-emerald-400"></i> <span>Enroll</span>
+            </button>
+            <span id="ai-engine-badge" class="px-2 py-1 bg-slate-800 text-cyan-400 rounded border border-slate-700">30 FPS</span>
             <span class="hidden sm:inline-block px-2 py-1 bg-slate-800 text-emerald-400 rounded border border-slate-700">AES-128 ON-PREM</span>
           </div>
         </div>
@@ -744,11 +748,133 @@
     // Default to back camera ('environment') on mobile phones, front ('user') on laptops
     let cameraFacing = (window.innerWidth < 768 || navigator.maxTouchPoints > 0) ? 'environment' : 'user';
 
+    // ==================== REAL BROWSER FACE DETECTION & 128-D RECOGNITION ====================
+    const FACE_MODEL_URL = 'https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/model/';
+    let faceModelsLoaded = false;
+    let faceModelsLoading = false;
+    let liveDetectedFaces = [];
+    let lastAiDetectTime = 0;
+    let enrolledFaces = []; // [{ label: 'Abhijeet Dubey', descriptor: Float32Array(128) }]
+
+    try {
+      const saved = JSON.parse(localStorage.getItem('hawkvzon_enrolled_faces') || '[]');
+      enrolledFaces = saved.map(item => ({
+        label: item.label,
+        descriptor: new Float32Array(item.descriptor)
+      }));
+    } catch (e) {}
+
+    async function ensureFaceModelsLoaded() {
+      if (faceModelsLoaded || faceModelsLoading || typeof faceapi === 'undefined') return;
+      faceModelsLoading = true;
+      const badge = document.getElementById('ai-engine-badge');
+      if (badge) badge.innerText = 'AI Loading...';
+      try {
+        await Promise.all([
+          faceapi.nets.tinyFaceDetector.loadFromUri(FACE_MODEL_URL),
+          faceapi.nets.faceLandmark68TinyNet.loadFromUri(FACE_MODEL_URL),
+          faceapi.nets.faceRecognitionNet.loadFromUri(FACE_MODEL_URL)
+        ]);
+        faceModelsLoaded = true;
+        if (badge) {
+          badge.innerText = '128-D AI Ready';
+          badge.className = 'px-2 py-1 bg-emerald-950 text-emerald-300 rounded border border-emerald-500/50';
+        }
+      } catch (err) {
+        console.warn('Face models load error:', err);
+        if (badge) badge.innerText = '30 FPS';
+      } finally {
+        faceModelsLoading = false;
+      }
+    }
+
+    let aiInferenceRunning = false;
+    async function runLiveFaceRecognition() {
+      if (!useRealWebcam || !faceModelsLoaded || aiInferenceRunning || webcamVideo.readyState < 2) return;
+      const now = performance.now();
+      if (now - lastAiDetectTime < 140) return;
+      lastAiDetectTime = now;
+      aiInferenceRunning = true;
+      try {
+        const detections = await faceapi
+          .detectAllFaces(webcamVideo, new faceapi.TinyFaceDetectorOptions({ inputSize: 224, scoreThreshold: 0.42 }))
+          .withFaceLandmarks(true)
+          .withFaceDescriptors();
+
+        const vw = webcamVideo.videoWidth || 640;
+        const vh = webcamVideo.videoHeight || 480;
+        const scaleX = canvas.width / vw;
+        const scaleY = canvas.height / vh;
+
+        liveDetectedFaces = detections.map(det => {
+          const b = det.detection.box;
+          let x = b.x * scaleX;
+          const y = b.y * scaleY;
+          const w = b.width * scaleX;
+          const h = b.height * scaleY;
+          if (cameraFacing === 'user') {
+            x = canvas.width - x - w;
+          }
+
+          let name = 'UNKNOWN WORKER';
+          let isKnown = false;
+          let confidence = Math.round(det.detection.score * 100);
+
+          if (enrolledFaces.length > 0) {
+            let bestDist = 1.0;
+            let bestName = null;
+            for (const person of enrolledFaces) {
+              const d = faceapi.euclideanDistance(det.descriptor, person.descriptor);
+              if (d < bestDist) {
+                bestDist = d;
+                bestName = person.label;
+              }
+            }
+            if (bestDist < 0.56 && bestName) {
+              isKnown = true;
+              const matchPct = Math.min(99.6, Math.max(65, (1 - bestDist) * 115));
+              name = `${bestName} · ${matchPct.toFixed(1)}%`;
+            }
+          }
+
+          return { x, y, w, h, name, isKnown, confidence, descriptor: det.descriptor };
+        });
+      } catch (e) {
+        // Ignore transient frame inference errors
+      } finally {
+        aiInferenceRunning = false;
+      }
+    }
+
+    async function enrollCurrentFace() {
+      if (!useRealWebcam || !faceModelsLoaded) {
+        alert('Start Live Cam and wait for 128-D AI Ready first.');
+        return;
+      }
+      if (liveDetectedFaces.length === 0) {
+        alert('No face detected in camera right now! Point camera at a face and tap Enroll.');
+        return;
+      }
+      const workerName = prompt('Enter Worker Name to enroll 128-D Biometric Vector:', 'Abhijeet Dubey');
+      if (!workerName || !workerName.trim()) return;
+      const cleanName = workerName.trim();
+      const target = liveDetectedFaces[0];
+      enrolledFaces = enrolledFaces.filter(f => f.label.toLowerCase() !== cleanName.toLowerCase());
+      enrolledFaces.push({ label: cleanName, descriptor: target.descriptor });
+      try {
+        localStorage.setItem('hawkvzon_enrolled_faces', JSON.stringify(
+          enrolledFaces.map(f => ({ label: f.label, descriptor: Array.from(f.descriptor) }))
+        ));
+      } catch (e) {}
+      alert(`✅ Enrolled "${cleanName}"! 128-D vector saved on-device.`);
+    }
+
     async function startCameraStream() {
       const btn = document.getElementById('webcam-btn');
       const txt = document.getElementById('webcam-text');
       const flipBtn = document.getElementById('flip-cam-btn');
       const flipTxt = document.getElementById('flip-cam-text');
+      const enrollBtn = document.getElementById('enroll-face-btn');
 
       isWebcamPending = true;
       btn.disabled = true;
@@ -766,10 +892,13 @@
         webcamVideo.srcObject = webcamStream;
         await webcamVideo.play();
         useRealWebcam = true;
+        liveDetectedFaces = [];
         txt.innerText = 'Sim Floor';
         btn.className = 'px-3 py-1.5 min-h-[38px] bg-emerald-950 hover:bg-emerald-900 text-emerald-300 rounded-lg border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer font-semibold';
         flipBtn.classList.remove('hidden');
+        enrollBtn.classList.remove('hidden');
         flipTxt.innerText = cameraFacing === 'environment' ? 'Back' : 'Front';
+        ensureFaceModelsLoaded();
       } catch (err) {
         if (acquiredStream) {
           acquiredStream.getTracks().forEach(t => t.stop());
@@ -787,10 +916,12 @@
       const btn = document.getElementById('webcam-btn');
       const txt = document.getElementById('webcam-text');
       const flipBtn = document.getElementById('flip-cam-btn');
+      const enrollBtn = document.getElementById('enroll-face-btn');
       if (!useRealWebcam) {
         await startCameraStream();
       } else {
         useRealWebcam = false;
+        liveDetectedFaces = [];
         if (webcamStream) {
           webcamStream.getTracks().forEach(t => t.stop());
           webcamStream = null;
@@ -798,6 +929,7 @@
         txt.innerText = 'Live Cam';
         btn.className = 'px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer font-semibold';
         flipBtn.classList.add('hidden');
+        enrollBtn.classList.add('hidden');
       }
     }
 
@@ -882,10 +1014,46 @@
       ctx.fillText(zoneLabel, zoneX + 8 * uiScale, zoneY + 18 * uiScale);
 
       if (useRealWebcam && webcamVideo.readyState >= 2) {
-        // Draw live center HUD tracking frame on the real person in front of camera
-        const cx = canvas.width * 0.38;
-        const cy = canvas.height * 0.24;
-        drawWorkerBox(ctx, cx, cy, 'Abhijeet Dubey · 99.4%', !isPpeViolation, true, isPpeViolation, uiScale);
+        runLiveFaceRecognition();
+
+        if (liveDetectedFaces.length > 0) {
+          for (const f of liveDetectedFaces) {
+            const isAlert = isPpeViolation || !f.isKnown;
+            const boxColor = f.isKnown && !isPpeViolation ? '#10b981' : (isPpeViolation ? '#ef4444' : '#f59e0b');
+            ctx.strokeStyle = boxColor;
+            ctx.lineWidth = isAlert ? 3 : 2;
+            ctx.strokeRect(f.x, f.y, f.w, f.h);
+
+            // Corner markers
+            const cLen = Math.max(8, Math.round(f.w * 0.16));
+            ctx.lineWidth = 3.5;
+            ctx.beginPath(); ctx.moveTo(f.x, f.y + cLen); ctx.lineTo(f.x, f.y); ctx.lineTo(f.x + cLen, f.y); ctx.stroke();
+            ctx.beginPath(); ctx.moveTo(f.x + f.w - cLen, f.y); ctx.lineTo(f.x + f.w, f.y); ctx.lineTo(f.x + f.w, f.y + cLen); ctx.stroke();
+
+            // Name & Status label above box
+            const fontSize = Math.max(10, Math.round(11 * uiScale));
+            ctx.font = `bold ${fontSize}px "JetBrains Mono"`;
+            const topLabel = isPpeViolation ? `⚠ NO HELMET · ${f.name}` : f.name;
+            const labelW = ctx.measureText(topLabel).width + 12;
+            const labelY = Math.max(22, f.y - 8);
+            ctx.fillStyle = 'rgba(7, 11, 20, 0.85)';
+            ctx.fillRect(f.x, labelY - fontSize - 4, labelW, fontSize + 8);
+            ctx.fillStyle = boxColor;
+            ctx.fillText(topLabel, f.x + 6, labelY - 2);
+
+            if (!f.isKnown) {
+              ctx.font = `${Math.max(9, fontSize - 1)}px "JetBrains Mono"`;
+              ctx.fillStyle = '#fbbf24';
+              ctx.fillText('Tap [Enroll] to register 128-D ID', f.x, f.y + f.h + 14);
+            }
+          }
+        } else {
+          ctx.fillStyle = 'rgba(7, 11, 20, 0.78)';
+          ctx.fillRect(10, canvas.height - 34, 240, 24);
+          ctx.fillStyle = '#94a3b8';
+          ctx.font = '11px "JetBrains Mono"';
+          ctx.fillText(faceModelsLoaded ? '● 128-D Scanner: Point at a face' : '● Loading 128-D Face AI...', 18, canvas.height - 18);
+        }
       } else {
         // Animate Worker 1 (bounded safely within left zone)
         workerX += workerDir * 0.6 * uiScale;
