@@ -12,7 +12,7 @@ DEFAULT_SUBMISSION = os.path.join(DESKTOP_DIR, "NavUtkarsh_HawkVzon_FactoryPulse
 parser = argparse.ArgumentParser(description="Populate NavUtkarsh Hackathon PPTX template.")
 parser.add_argument("--template", default=DEFAULT_TEMPLATE, help="Path to template PPTX")
 parser.add_argument("--output", default=DEFAULT_SUBMISSION, help="Path to save submission PPTX")
-parser.add_argument("--video-url", default=os.environ.get("FACTORYPULSE_VIDEO_URL", "https://youtu.be/HawkVzon-FactoryPulse-Demo"), help="Demo video URL")
+parser.add_argument("--video-url", default=os.environ.get("FACTORYPULSE_VIDEO_URL", "https://youtu.be/DiWLcosO_6E"), help="Demo video URL")
 args, _ = parser.parse_known_args()
 
 TEMPLATE_PATH = args.template
