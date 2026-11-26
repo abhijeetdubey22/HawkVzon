@@ -33,7 +33,7 @@ def fetch_qr(url_data, out_path):
             return True
         raise RuntimeError(f"Failed to fetch QR code for {url_data}: {e}") from e
 
-proto_url = os.environ.get("FACTORYPULSE_PROTO_URL", "https://github.com/abhijeetdubey22/HawkVzon")
+proto_url = os.environ.get("FACTORYPULSE_PROTO_URL", "https://hawkvzon.vercel.app/")
 video_url = os.environ.get("FACTORYPULSE_VIDEO_URL", "https://youtu.be/HawkVzon-FactoryPulse-Demo")
 if "--video-url" in sys.argv:
     v_idx = sys.argv.index("--video-url")

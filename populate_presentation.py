@@ -192,8 +192,8 @@ for idx in [32, 33, 34, 35, 36]:
 # SLIDE 6: PROTOTYPE LINK AND VIDEO LINK
 # ==============================================================================
 s6 = prs.slides[5]
-set_text(s6.shapes[9], "https://github.com/abhijeetdubey22/HawkVzon", Pt(11), True, RGBColor(6, 182, 212))
-set_text(s6.shapes[10], "Live Edge Command Center hosted on http://localhost:3000 (1-Click Desktop Launcher)", Pt(9.5))
+set_text(s6.shapes[9], "https://hawkvzon.vercel.app/", Pt(12), True, RGBColor(6, 182, 212))
+set_text(s6.shapes[10], "Live Web App · Code: github.com/abhijeetdubey22/HawkVzon", Pt(9.5))
 set_text(s6.shapes[18], VIDEO_URL, Pt(11), True, RGBColor(6, 182, 212))
 set_text(s6.shapes[19], "3-Minute Video Pitch: 6 Management Questions + Kill Switch & WhatsApp Demonstration", Pt(9.5))
 
