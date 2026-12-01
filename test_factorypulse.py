@@ -16,13 +16,11 @@ class TestFactoryPulsePlatform(unittest.TestCase):
         cls.base_dir = os.path.dirname(os.path.abspath(__file__))
         with open(os.path.join(cls.base_dir, "index.html"), "r", encoding="utf-8") as f:
             cls.index_html = f.read()
-        with open(os.path.join(cls.base_dir, "factorypulse.html"), "r", encoding="utf-8") as f:
-            cls.fp_html = f.read()
 
-    def test_index_and_factorypulse_in_sync(self):
-        h1 = hashlib.sha256(self.index_html.encode("utf-8")).hexdigest()
-        h2 = hashlib.sha256(self.fp_html.encode("utf-8")).hexdigest()
-        self.assertEqual(h1, h2, "index.html and factorypulse.html must stay identical")
+    def test_primary_and_saas_dashboards_exist(self):
+        self.assertTrue(os.path.exists(os.path.join(self.base_dir, "index.html")))
+        self.assertTrue(os.path.exists(os.path.join(self.base_dir, "saas_dashboard.html")))
+        self.assertFalse(os.path.exists(os.path.join(self.base_dir, "factorypulse.html")))
 
     def test_ui_ux_pro_max_tokens_and_typography(self):
         self.assertIn("Fira Code", self.index_html)

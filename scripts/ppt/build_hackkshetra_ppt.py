@@ -6,15 +6,16 @@ from pptx.dml.color import RGBColor
 from pptx.enum.shapes import MSO_SHAPE
 from pptx.enum.text import MSO_ANCHOR, PP_ALIGN
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 TEMPLATE_PATH = os.path.join(BASE_DIR, "scratch", "hackkshetra_template.pptx")
 OUT_DIR = os.path.join(BASE_DIR, "exports")
 os.makedirs(OUT_DIR, exist_ok=True)
 OUT_PPTX = os.path.join(OUT_DIR, "HawkVzon_HackKshetra_3.0_READY.pptx")
 OUT_PDF = os.path.join(OUT_DIR, "HawkVzon_HackKshetra_3.0_READY.pdf")
-ARCH_IMG = os.path.join(BASE_DIR, "hawkvzon_main_architecture.png")
-QR_PROTO = os.path.join(BASE_DIR, "qr_prototype.png")
-QR_VIDEO = os.path.join(BASE_DIR, "qr_video.png")
+ASSETS_DIR = os.path.join(BASE_DIR, "assets", "slides")
+ARCH_IMG = os.path.join(ASSETS_DIR, "hawkvzon_main_architecture.png")
+QR_PROTO = os.path.join(ASSETS_DIR, "qr_prototype.png")
+QR_VIDEO = os.path.join(ASSETS_DIR, "qr_video.png")
 
 prs = Presentation(TEMPLATE_PATH)
 
