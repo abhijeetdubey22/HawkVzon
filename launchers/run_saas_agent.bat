@@ -1,8 +1,8 @@
 @echo off
 title HawkVzon AI SaaS Edge Agent
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 echo ===================================================================
-echo     🦅 HAWKVZON AI — ENTERPRISE SAAS EDGE SURVEILLANCE AGENT
+echo     ???? HAWKVZON AI ??? ENTERPRISE SAAS EDGE SURVEILLANCE AGENT
 echo ===================================================================
 echo  [Edge Core] 100%% Local Face Recognition & Threat Profiling
 echo  [Privacy]   DPDP Act 2023 Compliant (Fernet AES-128 Biometric Vault)
@@ -28,3 +28,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Agent stopped unexpectedly with exit code %ERRORLEVEL%.
     pause
 )
+

@@ -208,9 +208,9 @@ def load_known_faces(faces_dir):
                     pass
     if not encs:
         # Fallback to flat files if faces/ had no usable entries
-        flat_enc = os.path.join(BASE_DIR, "known_face_encodings.npy")
-        flat_name = os.path.join(BASE_DIR, "known_face_names.npy")
-        flat_age = os.path.join(BASE_DIR, "known_face_ages.npy")
+        flat_enc = os.path.join(BASE_DIR, "data", "known_face_encodings.npy")
+        flat_name = os.path.join(BASE_DIR, "data", "known_face_names.npy")
+        flat_age = os.path.join(BASE_DIR, "data", "known_face_ages.npy")
         if os.path.exists(flat_enc) and os.path.exists(flat_name):
             try:
                 encs = list(np.load(flat_enc, allow_pickle=True))
@@ -249,15 +249,15 @@ if os.path.exists(settings_path):
         min_match_thresh = 50.0
 
 # Load emotion model & Real-Time Edge Silhouette Segmenter (Zero-Lag SAM alternative)
-model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
+model_path = os.path.join(BASE_DIR, "models", "emotion_model.hdf5")
 emotion_classifier = EmotionClassifier(model_path)
 silhouette_segmenter = SilhouetteSegmenter()
 
 # Load age and gender models for unknown person profiling
-age_proto = os.path.join(BASE_DIR, "age_deploy.prototxt")
-age_weights = os.path.join(BASE_DIR, "age_net.caffemodel")
-gender_proto = os.path.join(BASE_DIR, "deploy_gender.prototxt")
-gender_weights = os.path.join(BASE_DIR, "gender_net.caffemodel")
+age_proto = os.path.join(BASE_DIR, "models", "age_deploy.prototxt")
+age_weights = os.path.join(BASE_DIR, "models", "age_net.caffemodel")
+gender_proto = os.path.join(BASE_DIR, "models", "deploy_gender.prototxt")
+gender_weights = os.path.join(BASE_DIR, "models", "gender_net.caffemodel")
 
 age_net = None
 gender_net = None

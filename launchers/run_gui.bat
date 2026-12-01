@@ -1,6 +1,6 @@
 @echo off
 title HawkVzon Surveillance Desktop GUI
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 echo ========================================================
 echo Starting HawkVzon Desktop GUI Application (Python 3.10)...
 echo ========================================================
@@ -10,4 +10,5 @@ if %ERRORLEVEL% NEQ 0 (
     echo Application exited with code %ERRORLEVEL%.
     pause
 )
+
 

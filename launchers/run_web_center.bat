@@ -1,5 +1,5 @@
 @echo off
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 title AI Face & Emotion Command Center (Web Edition)
 
 set "PYTHON_EXE=C:\Users\Abhijeet\AppData\Local\Programs\Python\Python310\python.exe"
@@ -27,3 +27,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo Server exited with error code %ERRORLEVEL%.
     pause
 )
+

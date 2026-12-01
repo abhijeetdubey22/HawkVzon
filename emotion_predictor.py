@@ -8,8 +8,10 @@ class EmotionClassifier:
     Evaluates 7 universal facial expressions (Happy, Neutral, Surprise, Sad, Angry, Fear, Disgust)
     using calibrated facial action unit geometry and photometric feature gradients.
     """
-    def __init__(self, model_path="emotion_model.hdf5"):
+    def __init__(self, model_path=None):
         self.labels = ['Angry', 'Disgust', 'Fear', 'Happy', 'Sad', 'Surprise', 'Neutral']
+        if model_path is None:
+            model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "emotion_model.hdf5")
         self.model_path = model_path
 
     def predict(self, roi_48x48, landmarks=None):

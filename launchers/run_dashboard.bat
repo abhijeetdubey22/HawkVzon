@@ -1,3 +1,4 @@
+cd /d "%~dp0.."
 @echo off
 title Face & Emotion Recognition Dashboard
 echo =========================================================
@@ -9,3 +10,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo Application exited with error code %ERRORLEVEL%.
     pause
 )
+

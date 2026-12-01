@@ -1,8 +1,8 @@
 @echo off
 title HawkVzon FactoryPulse - NavUtkarsh 2026
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 echo ===================================================================
-echo     🏭 HAWKVZON AI: FACTORYPULSE (PS-04 INDUSTRY & SAFETY)
+echo     ???? HAWKVZON AI: FACTORYPULSE (PS-04 INDUSTRY & SAFETY)
 echo         NavUtkarsh x Leo Club Hackathon 2026 (Boisar)
 echo ===================================================================
 echo  [Location] Plant Unit #04, Tarapur MIDC, Boisar
@@ -23,3 +23,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo [ERROR] Server terminated with exit code %ERRORLEVEL%.
     pause
 )
+

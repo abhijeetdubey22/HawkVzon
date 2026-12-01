@@ -23,9 +23,11 @@ def rebuild_database():
                 age_list.append(parts[-1] if len(parts) >= 2 else "Unknown")
             except Exception:
                 pass
-    np.save(os.path.join(BASE_DIR, "known_face_encodings.npy"), encoding_list)
-    np.save(os.path.join(BASE_DIR, "known_face_names.npy"), name_list)
-    np.save(os.path.join(BASE_DIR, "known_face_ages.npy"), age_list)
+    data_dir = os.path.join(BASE_DIR, "data")
+    os.makedirs(data_dir, exist_ok=True)
+    np.save(os.path.join(data_dir, "known_face_encodings.npy"), encoding_list)
+    np.save(os.path.join(data_dir, "known_face_names.npy"), name_list)
+    np.save(os.path.join(data_dir, "known_face_ages.npy"), age_list)
     print(f"[INFO] Face database updated. Total enrolled: {len(name_list)}")
 
 # Ask for details

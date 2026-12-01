@@ -1,3 +1,4 @@
+cd /d "%~dp0.."
 @echo off
 title Face & Emotion Real-Time Recognition
 echo =========================================================
@@ -10,3 +11,4 @@ if %ERRORLEVEL% NEQ 0 (
     echo Script exited with error code %ERRORLEVEL%.
     pause
 )
+

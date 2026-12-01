@@ -31,9 +31,11 @@ for file in sorted(os.listdir(folder_path)):
         except Exception as e:
             print(f"[Warning] Could not load {file}: {e}")
 
-np.save(os.path.join(BASE_DIR, "known_face_encodings.npy"), encoding_list)
-np.save(os.path.join(BASE_DIR, "known_face_names.npy"), name_list)
-np.save(os.path.join(BASE_DIR, "known_face_ages.npy"), age_list)
+DATA_DIR = os.path.join(BASE_DIR, "data")
+os.makedirs(DATA_DIR, exist_ok=True)
+np.save(os.path.join(DATA_DIR, "known_face_encodings.npy"), encoding_list)
+np.save(os.path.join(DATA_DIR, "known_face_names.npy"), name_list)
+np.save(os.path.join(DATA_DIR, "known_face_ages.npy"), age_list)
 
 print("[SUCCESS] Face data compiled:")
 print(f"Total Enrolled Faces: {len(name_list)}")

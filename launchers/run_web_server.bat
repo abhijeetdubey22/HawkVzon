@@ -1,6 +1,6 @@
 @echo off
 title HawkVzon Surveillance Web Server
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 echo ========================================================
 echo Starting HawkVzon Surveillance Web Server (Python 3.10)...
 echo ========================================================
@@ -10,4 +10,5 @@ if %ERRORLEVEL% NEQ 0 (
     echo Server exited with code %ERRORLEVEL%.
     pause
 )
+
 

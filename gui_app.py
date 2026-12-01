@@ -118,7 +118,7 @@ LOGS_DIR = os.path.join(BASE_DIR, "logs")
 LOG_FILE = os.path.join(LOGS_DIR, "recognized_faces.csv")
 APP_LOG = os.path.join(LOGS_DIR, "app.log")
 FACES_DIR = os.path.join(BASE_DIR, "faces")
-CONFIG_FILE = os.path.join(BASE_DIR, "gui_config.json")
+CONFIG_FILE = os.path.join(BASE_DIR, "data", "gui_config.json")
 os.makedirs(FACES_DIR, exist_ok=True)
 os.makedirs(LOGS_DIR, exist_ok=True)
 
@@ -301,12 +301,13 @@ def migrate_plain_faces():
             log_exception(f"migrating {fn}")
     if PURGE_OLD_KNOWN_FILES:
         for n in ("known_face_encodings.npy", "known_face_names.npy", "known_face_ages.npy"):
-            p = os.path.join(BASE_DIR, n)
-            if os.path.exists(p):
-                try:
-                    os.remove(p)
-                except OSError:
-                    log_exception(f"removing {n}")
+            for folder in (BASE_DIR, os.path.join(BASE_DIR, "data")):
+                p = os.path.join(folder, n)
+                if os.path.exists(p):
+                    try:
+                        os.remove(p)
+                    except OSError:
+                        log_exception(f"removing {n}")
     if done:
         log.info("Encrypted %d existing face file(s)", done)
     return done

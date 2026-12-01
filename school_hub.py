@@ -1621,10 +1621,11 @@ class SchoolHub:
             # if that was the last face, clear the combined database too
             if not any(f.endswith((".face", ".npy")) for f in os.listdir(FACES_DIR)):
                 for n in ("known_face_encodings.npy", "known_face_names.npy", "known_face_ages.npy"):
-                    try:
-                        os.remove(os.path.join(BASE_DIR, n))
-                    except OSError:
-                        pass
+                    for folder in (BASE_DIR, os.path.join(BASE_DIR, "data")):
+                        try:
+                            os.remove(os.path.join(folder, n))
+                        except OSError:
+                            pass
         self.refresh_visible(force=True)
         self.app.set_status(f"Deleted {name}")
 

@@ -32,7 +32,7 @@ LOGS_DIR = os.path.join(BASE_DIR, "logs")
 SNAPSHOTS_DIR = os.path.join(BASE_DIR, "snapshots")
 EXPORTS_DIR = os.path.join(BASE_DIR, "exports")
 DATA_DIR = os.path.join(BASE_DIR, "data")
-CONFIG_FILE = os.path.join(BASE_DIR, "gui_config.json")
+CONFIG_FILE = os.path.join(BASE_DIR, "data", "gui_config.json")
 LOG_FILE = os.path.join(LOGS_DIR, "recognized_faces.csv")
 SAAS_CONFIG_FILE = os.path.join(DATA_DIR, "saas_config.json")
 
@@ -176,9 +176,9 @@ def load_known_faces(faces_dir):
                 except Exception:
                     pass
     if not encs:
-        flat_enc = os.path.join(BASE_DIR, "known_face_encodings.npy")
-        flat_name = os.path.join(BASE_DIR, "known_face_names.npy")
-        flat_age = os.path.join(BASE_DIR, "known_face_ages.npy")
+        flat_enc = os.path.join(BASE_DIR, "data", "known_face_encodings.npy")
+        flat_name = os.path.join(BASE_DIR, "data", "known_face_names.npy")
+        flat_age = os.path.join(BASE_DIR, "data", "known_face_ages.npy")
         if os.path.exists(flat_enc) and os.path.exists(flat_name):
             try:
                 encs = list(np.load(flat_enc, allow_pickle=True))
@@ -299,14 +299,14 @@ class VisionWorker:
         faces_dir = os.path.join(BASE_DIR, "faces")
         self.known_encodings, self.known_names, self.known_ages = load_known_faces(faces_dir)
 
-        model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
+        model_path = os.path.join(BASE_DIR, "models", "emotion_model.hdf5")
         self.emotion_classifier = EmotionClassifier(model_path) if os.path.exists(model_path) else None
 
         # Load Age & Gender DNNs for Deep Security Profiling of Unknown Intruders
-        age_proto = os.path.join(BASE_DIR, "age_deploy.prototxt")
-        age_weights = os.path.join(BASE_DIR, "age_net.caffemodel")
-        gender_proto = os.path.join(BASE_DIR, "deploy_gender.prototxt")
-        gender_weights = os.path.join(BASE_DIR, "gender_net.caffemodel")
+        age_proto = os.path.join(BASE_DIR, "models", "age_deploy.prototxt")
+        age_weights = os.path.join(BASE_DIR, "models", "age_net.caffemodel")
+        gender_proto = os.path.join(BASE_DIR, "models", "deploy_gender.prototxt")
+        gender_weights = os.path.join(BASE_DIR, "models", "gender_net.caffemodel")
         self.age_net = cv2.dnn.readNetFromCaffe(age_proto, age_weights) if os.path.exists(age_proto) and os.path.exists(age_weights) else None
         self.gender_net = cv2.dnn.readNetFromCaffe(gender_proto, gender_weights) if os.path.exists(gender_proto) and os.path.exists(gender_weights) else None
         self.silhouette_segmenter = SilhouetteSegmenter()

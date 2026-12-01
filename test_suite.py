@@ -35,9 +35,9 @@ class TestFaceEmotionSystem(unittest.TestCase):
 
     def test_02_database_integrity(self):
         """Test known face embeddings, names, and ages alignment."""
-        enc_file = os.path.join(BASE_DIR, "known_face_encodings.npy")
-        names_file = os.path.join(BASE_DIR, "known_face_names.npy")
-        ages_file = os.path.join(BASE_DIR, "known_face_ages.npy")
+        enc_file = os.path.join(BASE_DIR, "data", "known_face_encodings.npy")
+        names_file = os.path.join(BASE_DIR, "data", "known_face_names.npy")
+        ages_file = os.path.join(BASE_DIR, "data", "known_face_ages.npy")
 
         self.assertTrue(os.path.exists(enc_file), "known_face_encodings.npy missing")
         self.assertTrue(os.path.exists(names_file), "known_face_names.npy missing")
@@ -63,7 +63,7 @@ class TestFaceEmotionSystem(unittest.TestCase):
 
     def test_03_face_matching_accuracy(self):
         """Test actual face detection and matching against enrolled identity."""
-        sample_img_path = os.path.join(BASE_DIR, "abhijeet_19.jpg")
+        sample_img_path = os.path.join(BASE_DIR, "assets", "samples", "abhijeet_19.jpg")
         self.assertTrue(os.path.exists(sample_img_path), "Test image abhijeet_19.jpg missing")
 
         import face_recognition
@@ -75,8 +75,8 @@ class TestFaceEmotionSystem(unittest.TestCase):
         encodings = face_recognition.face_encodings(img, locations)
         self.assertGreater(len(encodings), 0, "Failed to compute face encoding")
 
-        known_encodings = np.load(os.path.join(BASE_DIR, "known_face_encodings.npy"), allow_pickle=True)
-        known_names = np.load(os.path.join(BASE_DIR, "known_face_names.npy"), allow_pickle=True)
+        known_encodings = np.load(os.path.join(BASE_DIR, "data", "known_face_encodings.npy"), allow_pickle=True)
+        known_names = np.load(os.path.join(BASE_DIR, "data", "known_face_names.npy"), allow_pickle=True)
 
         distances = face_recognition.face_distance(known_encodings, encodings[0])
         best_idx = int(np.argmin(distances))
@@ -93,7 +93,7 @@ class TestFaceEmotionSystem(unittest.TestCase):
     def test_04_emotion_classifier(self):
         """Test pure NumPy emotion inference speed and output validity."""
         from emotion_predictor import EmotionClassifier
-        model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
+        model_path = os.path.join(BASE_DIR, "models", "emotion_model.hdf5")
         self.assertTrue(os.path.exists(model_path), "emotion_model.hdf5 missing")
 
         classifier = EmotionClassifier(model_path)
@@ -118,10 +118,10 @@ class TestFaceEmotionSystem(unittest.TestCase):
     def test_05_age_gender_dnn(self):
         """Test Age & Gender DNN model loading and inference for unknown persons."""
         import cv2
-        age_proto = os.path.join(BASE_DIR, "age_deploy.prototxt")
-        age_weights = os.path.join(BASE_DIR, "age_net.caffemodel")
-        gender_proto = os.path.join(BASE_DIR, "deploy_gender.prototxt")
-        gender_weights = os.path.join(BASE_DIR, "gender_net.caffemodel")
+        age_proto = os.path.join(BASE_DIR, "models", "age_deploy.prototxt")
+        age_weights = os.path.join(BASE_DIR, "models", "age_net.caffemodel")
+        gender_proto = os.path.join(BASE_DIR, "models", "deploy_gender.prototxt")
+        gender_weights = os.path.join(BASE_DIR, "models", "gender_net.caffemodel")
 
         self.assertTrue(os.path.exists(age_proto), "age_deploy.prototxt missing")
         self.assertTrue(os.path.exists(age_weights), "age_net.caffemodel missing")
@@ -292,7 +292,7 @@ class TestFaceEmotionSystem(unittest.TestCase):
         test_stranger_roi = np.zeros((227, 227, 3), dtype=np.uint8)
         # Deep models execute:
         from emotion_predictor import EmotionClassifier
-        model_path = os.path.join(BASE_DIR, "emotion_model.hdf5")
+        model_path = os.path.join(BASE_DIR, "models", "emotion_model.hdf5")
         ec = EmotionClassifier(model_path)
         dummy_face = np.zeros((48, 48), dtype=np.float32)
         emo_label, emo_conf, _ = ec.predict(dummy_face)

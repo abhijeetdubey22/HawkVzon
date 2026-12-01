@@ -8,7 +8,7 @@ echo   [INIT] Checking environment and launching server...
 echo   [PORT] Web Portal will be available at: http://localhost:5000
 echo =================================================================
 
-cd /d "%~dp0"
+cd /d "%~dp0..\"
 
 :loop
 echo [%date% %time%] Launching AI Vision & Attendance Server...
@@ -19,4 +19,5 @@ echo [WATCHDOG] Restarting server automatically in 5 seconds...
 echo Press Ctrl+C if you wish to stop the watchdog completely.
 timeout /t 5
 goto loop
+
 

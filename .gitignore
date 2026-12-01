@@ -19,6 +19,7 @@ snapshots/*
 
 # Local settings, passwords, and private camera configurations
 gui_config.json
+data/gui_config.json
 data/school_settings.json
 data/alerts_state.json
 
