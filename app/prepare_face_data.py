@@ -5,7 +5,7 @@ import numpy as np
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 folder_path = os.path.join(BASE_DIR, "faces")
 os.makedirs(folder_path, exist_ok=True)
 encoding_list = []

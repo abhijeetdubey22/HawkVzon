@@ -27,7 +27,10 @@ import numpy as np
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(APP_DIR)
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 SNAPSHOTS_DIR = os.path.join(BASE_DIR, "snapshots")
 EXPORTS_DIR = os.path.join(BASE_DIR, "exports")

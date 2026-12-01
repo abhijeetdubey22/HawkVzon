@@ -43,7 +43,7 @@ from theme import (C, FONT, FONT_B, FONT_S, FONT_T, Kpi, make_card, make_tree,
 # --------------------------------------------------------------------------
 # Paths
 # --------------------------------------------------------------------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 DATA_DIR = os.path.join(BASE_DIR, "data")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 FACES_DIR = os.path.join(BASE_DIR, "faces")

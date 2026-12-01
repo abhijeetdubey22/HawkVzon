@@ -1,6 +1,6 @@
 @echo off
 title HawkVzon FactoryPulse - NavUtkarsh 2026
-cd /d "%~dp0..\"
+cd /d "%~dp0.."
 echo ===================================================================
 echo     ???? HAWKVZON AI: FACTORYPULSE (PS-04 INDUSTRY & SAFETY)
 echo         NavUtkarsh x Leo Club Hackathon 2026 (Boisar)
@@ -16,11 +16,12 @@ if not exist "%PYTHON_EXE%" (
 )
 
 echo Starting FactoryPulse Command Portal on http://localhost:3000 ...
-"%PYTHON_EXE%" factorypulse_server.py 3000
+"%PYTHON_EXE%" app\factorypulse_server.py 3000
 
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo [ERROR] Server terminated with exit code %ERRORLEVEL%.
     pause
 )
+
 

@@ -9,7 +9,7 @@ import base64
 from html import escape as html_escape
 from datetime import datetime
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 SNAPSHOTS_DIR = os.path.join(BASE_DIR, "snapshots")
 EXPORTS_DIR = os.path.join(BASE_DIR, "exports")

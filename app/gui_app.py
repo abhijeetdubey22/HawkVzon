@@ -112,8 +112,11 @@ except ImportError:
 # --------------------------------------------------------------------------
 # Paths
 # --------------------------------------------------------------------------
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-SCRIPT_PATH = os.path.join(BASE_DIR, "face_emotion_combined.py")
+APP_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(APP_DIR)
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
+SCRIPT_PATH = os.path.join(APP_DIR, "face_emotion_combined.py")
 LOGS_DIR = os.path.join(BASE_DIR, "logs")
 LOG_FILE = os.path.join(LOGS_DIR, "recognized_faces.csv")
 APP_LOG = os.path.join(LOGS_DIR, "app.log")

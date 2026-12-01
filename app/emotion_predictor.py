@@ -11,7 +11,7 @@ class EmotionClassifier:
     def __init__(self, model_path=None):
         self.labels = ['Angry', 'Disgust', 'Fear', 'Happy', 'Sad', 'Surprise', 'Neutral']
         if model_path is None:
-            model_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "models", "emotion_model.hdf5")
+            model_path = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "models", "emotion_model.hdf5")
         self.model_path = model_path
 
     def predict(self, roi_48x48, landmarks=None):

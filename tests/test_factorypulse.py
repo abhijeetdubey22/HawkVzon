@@ -3,9 +3,15 @@ import http.client
 import json
 import os
 import re
+import sys
 import threading
 import unittest
 from http.server import ThreadingHTTPServer
+
+ROOT_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+APP_DIR = os.path.join(ROOT_DIR, "app")
+if APP_DIR not in sys.path:
+    sys.path.insert(0, APP_DIR)
 
 from factorypulse_server import FactoryPulseHandler
 
@@ -13,7 +19,7 @@ from factorypulse_server import FactoryPulseHandler
 class TestFactoryPulsePlatform(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
-        cls.base_dir = os.path.dirname(os.path.abspath(__file__))
+        cls.base_dir = ROOT_DIR
         with open(os.path.join(cls.base_dir, "index.html"), "r", encoding="utf-8") as f:
             cls.index_html = f.read()
 

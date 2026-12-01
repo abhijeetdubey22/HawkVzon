@@ -15,10 +15,11 @@ Usage:
 import sys
 import os
 
-# Ensure current directory is on PYTHONPATH
+# Ensure root, app/, and tests/ directories are on PYTHONPATH
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
-if BASE_DIR not in sys.path:
-    sys.path.insert(0, BASE_DIR)
+for p in (BASE_DIR, os.path.join(BASE_DIR, "app"), os.path.join(BASE_DIR, "tests")):
+    if p not in sys.path:
+        sys.path.insert(0, p)
 
 def print_banner():
     print("=" * 72)
@@ -34,20 +35,26 @@ def run():
 
     if "--help" in args or "-h" in args:
         print("\nAvailable Options:")
-        print("  python main.py          -> Launch Web Surveillance Portal on http://localhost:5000")
-        print("  python main.py --gui    -> Launch Desktop Command Center (Tkinter GUI)")
-        print("  python main.py --test   -> Run Automated Verification Test Suite")
-        print("  python main.py --port N -> Run Web Portal on custom port N (e.g. --port 8080)")
+        print("  python main.py               -> Launch Web Surveillance Portal on http://localhost:5000")
+        print("  python main.py --factorypulse-> Launch FactoryPulse Edge Server on http://localhost:3000")
+        print("  python main.py --gui         -> Launch Desktop Command Center (Tkinter GUI)")
+        print("  python main.py --test        -> Run Full Verification Test Suite (app + FactoryPulse)")
+        print("  python main.py --port N      -> Run Web Portal on custom port N (e.g. --port 8080)")
         return
 
     if "--test" in args:
-        print("\n[RUNNING TEST SUITE]")
+        print("\n[RUNNING FULL TEST SUITE]")
         import unittest
-        import test_suite
-        suite = unittest.defaultTestLoader.loadTestsFromTestCase(test_suite.TestFaceEmotionSystem)
+        suite = unittest.defaultTestLoader.discover(os.path.join(BASE_DIR, "tests"))
         runner = unittest.TextTestRunner(verbosity=1)
         res = runner.run(suite)
         sys.exit(0 if res.wasSuccessful() else 1)
+
+    if "--factorypulse" in args:
+        print("\n[LAUNCHING FACTORYPULSE SERVER]")
+        from factorypulse_server import run as run_fp
+        run_fp()
+        return
 
     if "--gui" in args:
         print("\n[LAUNCHING DESKTOP COMMAND CENTER]")

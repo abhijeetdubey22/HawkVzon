@@ -1,6 +1,6 @@
 @echo off
 title HawkVzon AI SaaS Edge Agent
-cd /d "%~dp0..\"
+cd /d "%~dp0.."
 echo ===================================================================
 echo     ???? HAWKVZON AI ??? ENTERPRISE SAAS EDGE SURVEILLANCE AGENT
 echo ===================================================================
@@ -21,11 +21,12 @@ echo [NOTE] Browser will open automatically!
 echo [TIP]  Do NOT press Ctrl+C in this window (Ctrl+C shuts down the server).
 echo ===================================================================
 start "" http://localhost:5000
-"%PYTHON_EXE%" web_server.py
+"%PYTHON_EXE%" app\web_server.py
 
 if %ERRORLEVEL% NEQ 0 (
     echo.
     echo [ERROR] Agent stopped unexpectedly with exit code %ERRORLEVEL%.
     pause
 )
+
 

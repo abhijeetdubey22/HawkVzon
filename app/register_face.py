@@ -7,7 +7,7 @@ import sys
 if hasattr(sys.stdout, "reconfigure"):
     sys.stdout.reconfigure(encoding="utf-8", errors="replace")
 
-BASE_DIR = os.path.dirname(os.path.abspath(__file__))
+BASE_DIR = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 faces_folder = os.path.join(BASE_DIR, "faces")
 os.makedirs(faces_folder, exist_ok=True)
 
