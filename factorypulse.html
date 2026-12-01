@@ -8,20 +8,42 @@
   <link href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css" rel="stylesheet">
   <script defer src="https://cdn.jsdelivr.net/npm/@vladmandic/face-api@1.7.14/dist/face-api.min.js"></script>
   <style>
-    @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap');
-    
-    body {
-      font-family: 'Plus Jakarta Sans', sans-serif;
-      background-color: #070b14;
-      color: #f1f5f9;
+    @import url('https://fonts.googleapis.com/css2?family=Fira+Code:wght@400;500;600;700&family=Fira+Sans:wght@400;500;600;700;800&display=swap');
+
+    :root {
+      --color-primary: #1e293b;
+      --color-secondary: #334155;
+      --color-accent: #22c55e;
+      --color-background: #0f172a;
+      --color-foreground: #f8fafc;
+      --color-card: #1b2336;
+      --color-muted: #272f42;
+      --color-border: #475569;
+      --color-destructive: #ef4444;
+      --color-ring: #38bdf8;
     }
-    
+
+    body {
+      font-family: 'Fira Sans', sans-serif;
+      background-color: var(--color-background);
+      color: var(--color-foreground);
+    }
+
     .mono {
-      font-family: 'JetBrains Mono', monospace;
+      font-family: 'Fira Code', monospace;
+    }
+
+    button, [role="button"], a {
+      cursor: pointer;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--color-ring);
+      outline-offset: 2px;
     }
 
     .glow-cyan {
-      box-shadow: 0 0 25px -5px rgba(6, 182, 212, 0.25);
+      box-shadow: 0 0 25px -5px rgba(56, 189, 248, 0.22);
     }
 
     .glow-red {
@@ -29,7 +51,7 @@
     }
 
     .glow-green {
-      box-shadow: 0 0 25px -5px rgba(16, 185, 129, 0.25);
+      box-shadow: 0 0 25px -5px rgba(34, 197, 94, 0.25);
     }
 
     /* Custom scrollbar */
@@ -38,10 +60,10 @@
       height: 5px;
     }
     ::-webkit-scrollbar-track {
-      background: #0f172a;
+      background: var(--color-background);
     }
     ::-webkit-scrollbar-thumb {
-      background: #334155;
+      background: var(--color-secondary);
       border-radius: 3px;
     }
 
@@ -52,6 +74,14 @@
     }
     .siren-active {
       animation: siren 1s infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
     }
 
     /* Hide scrollbar for clean mobile horizontal touch dock */
@@ -65,6 +95,7 @@
   </style>
 </head>
 <body class="min-h-screen flex flex-col antialiased selection:bg-cyan-500 selection:text-black overflow-x-hidden">
+  <a href="#main-content" class="sr-only focus:not-sr-only focus:fixed focus:top-2 focus:left-2 focus:z-[100] focus:px-4 focus:py-2 focus:bg-cyan-500 focus:text-slate-950 focus:font-bold focus:rounded-lg">Skip to main dashboard</a>
 
   <!-- TOP STATUS BAR -->
   <header class="border-b border-slate-800/80 bg-slate-900/75 backdrop-blur-md sticky top-0 z-50 px-3 py-2.5 sm:px-6 sm:py-3">
@@ -117,7 +148,7 @@
   </header>
 
   <!-- EMERGENCY ALERT BANNER (HIDDEN INITIALLY) -->
-  <div id="emergency-banner" class="hidden bg-rose-950/90 border-y border-rose-500/80 px-3 py-2 sm:px-6 sm:py-2.5 text-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold backdrop-blur-md">
+  <div id="emergency-banner" role="alert" aria-live="assertive" class="hidden bg-rose-950/90 border-y border-rose-500/80 px-3 py-2 sm:px-6 sm:py-2.5 text-rose-200 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold backdrop-blur-md">
     <div class="flex items-center gap-2 sm:gap-3">
       <span class="px-2 py-0.5 rounded bg-rose-500 text-black font-extrabold animate-pulse shrink-0">CRITICAL HAZARD</span>
       <span id="emergency-msg" class="text-[11px] sm:text-xs">Zone 2: Operator detected without Safety Helmet in high-risk stamping perimeter!</span>
@@ -128,7 +159,7 @@
   </div>
 
   <!-- MAIN DASHBOARD CONTENT -->
-  <main class="flex-1 p-3 sm:p-5 lg:p-6 flex flex-col gap-4 sm:gap-6 max-w-[1700px] w-full mx-auto">
+  <main id="main-content" class="flex-1 p-3 sm:p-5 lg:p-6 flex flex-col gap-4 sm:gap-6 max-w-[1700px] w-full mx-auto">
 
     <!-- 6 MANDATORY MANAGEMENT QUESTIONS GRID (Second on mobile so Camera is Hero, First on Desktop) -->
     <div class="order-2 lg:order-1">
@@ -263,18 +294,21 @@
               HawkVzon Optical Feed · Cam 03
             </h3>
           </div>
-          <div class="flex items-center space-x-1.5 sm:space-x-2 text-[11px] sm:text-xs mono">
-            <button onclick="toggleWebcam()" id="webcam-btn" class="px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer font-semibold">
+          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2 text-[11px] sm:text-xs mono">
+            <span id="telemetry-mode-badge" class="px-2 py-1 bg-amber-950/70 text-amber-300 rounded border border-amber-500/40 font-semibold">SIMULATED TELEMETRY</span>
+            <button onclick="toggleTelemetryPause()" id="pause-telemetry-btn" class="px-2.5 py-1.5 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-600 transition flex items-center gap-1.5 font-semibold" title="Pause or resume feed updates">
+              <i class="fa-solid fa-pause text-cyan-400" id="pause-telemetry-icon"></i> <span id="pause-telemetry-text">Pause</span>
+            </button>
+            <button onclick="toggleWebcam()" id="webcam-btn" class="px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 font-semibold">
               <i class="fa-solid fa-video" id="webcam-icon"></i> <span id="webcam-text">Live Cam</span>
             </button>
-            <button onclick="flipCamera()" id="flip-cam-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-600 transition flex items-center gap-1.5 cursor-pointer font-semibold" title="Switch Front / Back Camera">
+            <button onclick="flipCamera()" id="flip-cam-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-slate-800 hover:bg-slate-700 text-slate-200 rounded-lg border border-slate-600 transition flex items-center gap-1.5 font-semibold" title="Switch Front / Back Camera">
               <i class="fa-solid fa-camera-rotate text-cyan-400"></i> <span id="flip-cam-text">Back</span>
             </button>
-            <button onclick="enrollCurrentFace()" id="enroll-face-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 rounded-lg border border-emerald-500/60 transition flex items-center gap-1.5 cursor-pointer font-semibold" title="Enroll visible face for 128-D recognition">
+            <button onclick="openEnrollModal()" id="enroll-face-btn" class="hidden px-2.5 py-1.5 min-h-[38px] bg-emerald-950/90 hover:bg-emerald-900 text-emerald-300 rounded-lg border border-emerald-500/60 transition flex items-center gap-1.5 font-semibold" title="Enroll visible face for 128-D recognition">
               <i class="fa-solid fa-user-plus text-emerald-400"></i> <span>Enroll</span>
             </button>
             <span id="ai-engine-badge" class="px-2 py-1 bg-slate-800 text-cyan-400 rounded border border-slate-700">30 FPS</span>
-            <span class="hidden sm:inline-block px-2 py-1 bg-slate-800 text-emerald-400 rounded border border-slate-700">AES-128 ON-PREM</span>
           </div>
         </div>
 
@@ -296,8 +330,9 @@
           </div>
 
           <!-- OPTICAL PERIMETER STATUS CALLOUT -->
-          <div id="cctv-alert-overlay" class="hidden absolute bottom-2 inset-x-2 sm:bottom-3 sm:inset-x-3 bg-rose-950/90 border border-rose-500 rounded p-2 sm:p-2.5 text-center text-[10px] sm:text-xs font-bold text-rose-200 backdrop-blur animate-bounce">
-            ⚠️ ALERT: OPERATOR INSIDE PINCH-ZONE WITHOUT HELMET!
+          <div id="cctv-alert-overlay" role="alert" aria-live="assertive" class="hidden absolute bottom-2 inset-x-2 sm:bottom-3 sm:inset-x-3 bg-rose-950/90 border border-rose-500 rounded p-2 sm:p-2.5 text-center text-[10px] sm:text-xs font-bold text-rose-200 backdrop-blur flex items-center justify-center gap-1.5">
+            <i class="fa-solid fa-triangle-exclamation text-rose-400" aria-hidden="true"></i>
+            <span>ALERT: OPERATOR INSIDE PINCH-ZONE WITHOUT HELMET!</span>
           </div>
         </div>
 
@@ -565,7 +600,7 @@
       </div>
 
       <!-- INTERACTIVE DEMO BUTTONS (Horizontal swipe dock on phone, 44px+ touch targets) -->
-      <div class="flex items-center gap-2 sm:gap-2.5 overflow-x-auto lg:flex-wrap no-scrollbar pb-0.5 lg:pb-0">
+      <nav aria-label="Demo trigger controls" class="flex items-center gap-2 sm:gap-2.5 overflow-x-auto lg:flex-wrap no-scrollbar pb-0.5 lg:pb-0">
         
         <button onclick="triggerEmergencyKillSwitch()" class="shrink-0 whitespace-nowrap px-3.5 py-2.5 min-h-[44px] bg-gradient-to-r from-rose-600 to-red-700 hover:from-rose-500 hover:to-red-600 text-white rounded-xl text-xs font-bold shadow-lg shadow-rose-900/40 transition flex items-center gap-1.5">
           <i class="fa-solid fa-power-off"></i> KILL SWITCH
@@ -591,28 +626,28 @@
           <i class="fa-solid fa-rotate-left"></i> Reset
         </button>
 
-      </div>
+      </nav>
 
     </div>
   </footer>
 
   <!-- TRADITIONAL MES VS FACTORYPULSE COMPARISON MODAL -->
-  <div id="mes-modal" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
+  <div id="mes-modal" role="dialog" aria-modal="true" aria-labelledby="mes-modal-title" class="hidden fixed inset-0 bg-slate-950/85 backdrop-blur-md z-50 flex items-center justify-center p-3 sm:p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-3xl w-full max-h-[90vh] overflow-y-auto p-4 sm:p-6 space-y-4 sm:space-y-5 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center space-x-3">
           <div class="h-9 w-9 rounded-xl bg-gradient-to-tr from-cyan-500 to-blue-600 flex items-center justify-center text-slate-950 font-bold text-sm">
-            <i class="fa-solid fa-scale-balanced text-lg"></i>
+            <i class="fa-solid fa-scale-balanced text-lg" aria-hidden="true"></i>
           </div>
           <div>
-            <h4 class="font-bold text-base text-white flex items-center gap-2">
+            <h4 id="mes-modal-title" class="font-bold text-base text-white flex items-center gap-2">
               FactoryPulse vs. Traditional MES Architecture
               <span class="text-cyan-400 font-mono text-xs uppercase px-2 py-0.5 rounded-full bg-cyan-950 border border-cyan-800">Direct Comparison</span>
             </h4>
             <p class="text-xs text-slate-400">Why legacy Manufacturing Execution Systems fail modern high-speed plant floors</p>
           </div>
         </div>
-        <button onclick="closeMesModal()" class="text-slate-400 hover:text-white transition"><i class="fa-solid fa-xmark text-lg"></i></button>
+        <button onclick="closeMesModal()" aria-label="Close comparison dialog" class="text-slate-400 hover:text-white transition p-1"><i class="fa-solid fa-xmark text-lg" aria-hidden="true"></i></button>
       </div>
 
       <div class="overflow-x-auto">
@@ -662,23 +697,26 @@
   </div>
 
   <!-- WHATSAPP SUMMARY MODAL -->
-  <div id="whatsapp-modal" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+  <div id="whatsapp-modal" role="dialog" aria-modal="true" aria-labelledby="whatsapp-modal-title" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
     <div class="bg-slate-900 border border-slate-800 rounded-2xl max-w-md w-full p-6 space-y-4 shadow-2xl">
       <div class="flex items-center justify-between border-b border-slate-800 pb-3">
         <div class="flex items-center space-x-2.5">
           <div class="h-8 w-8 rounded-full bg-emerald-500 flex items-center justify-center text-slate-950 font-bold text-sm">
-            <i class="fa-brands fa-whatsapp text-lg"></i>
+            <i class="fa-brands fa-whatsapp text-lg" aria-hidden="true"></i>
           </div>
           <div>
-            <h4 class="font-bold text-sm text-white">FactoryPulse Autonomous Briefing</h4>
-            <p class="text-[11px] text-slate-400">Auto-sent to Plant General Manager</p>
+            <h4 id="whatsapp-modal-title" class="font-bold text-sm text-white">FactoryPulse Autonomous Briefing</h4>
+            <p class="text-[11px] text-slate-400">Simulated preview · Auto-sent to Plant General Manager</p>
           </div>
         </div>
-        <button onclick="closeWhatsappModal()" class="text-slate-400 hover:text-white"><i class="fa-solid fa-xmark"></i></button>
+        <button onclick="closeWhatsappModal()" aria-label="Close briefing dialog" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
       </div>
 
       <div class="bg-slate-950 p-4 rounded-xl border border-slate-800 text-xs mono text-slate-300 space-y-2 leading-relaxed">
-        <div class="text-emerald-400 font-bold">🏭 TARAPUR PLANT #04 SHIFT-A BRIEFING</div>
+        <div class="text-emerald-400 font-bold flex items-center gap-1.5">
+          <i class="fa-solid fa-industry" aria-hidden="true"></i>
+          <span>TARAPUR PLANT #04 SHIFT-A BRIEFING</span>
+        </div>
         <div class="text-slate-400 text-[10px]">TIMESTAMP: Today 16:30 PM</div>
         <hr class="border-slate-800 my-1">
         <div>• <strong>Active Workforce:</strong> 42/45 present (HawkVzon Vision 30 FPS). Zero turnstile bottlenecks.</div>
@@ -692,6 +730,34 @@
         <button onclick="closeWhatsappModal()" class="px-4 py-2 bg-slate-800 hover:bg-slate-700 text-white text-xs font-semibold rounded-lg">Close Preview</button>
       </div>
     </div>
+  </div>
+
+  <!-- ENROLL 128-D WORKER FACE MODAL -->
+  <div id="enroll-modal" role="dialog" aria-modal="true" aria-labelledby="enroll-modal-title" class="hidden fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+    <form onsubmit="submitEnrollModal(event)" class="bg-slate-900 border border-slate-700 rounded-2xl max-w-sm w-full p-5 space-y-4 shadow-2xl">
+      <div class="flex items-center justify-between border-b border-slate-800 pb-3">
+        <h4 id="enroll-modal-title" class="font-bold text-sm text-white flex items-center gap-2">
+          <i class="fa-solid fa-user-plus text-emerald-400" aria-hidden="true"></i>
+          <span>Enroll 128-D Worker Vector</span>
+        </h4>
+        <button type="button" onclick="closeEnrollModal()" aria-label="Close enrollment dialog" class="text-slate-400 hover:text-white p-1"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+      </div>
+      <div class="space-y-2">
+        <label for="enroll-worker-input" class="block text-xs font-semibold text-slate-300">Operator / Worker Name</label>
+        <input id="enroll-worker-input" type="text" maxlength="48" required placeholder="e.g. Abhijeet Dubey" class="w-full px-3 py-2 bg-slate-950 border border-slate-700 rounded-lg text-sm text-white placeholder-slate-500">
+        <p class="text-[11px] text-slate-400">Stored locally on-device in browser storage (max 50 profiles).</p>
+      </div>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" onclick="closeEnrollModal()" class="px-3.5 py-2 bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-semibold rounded-lg">Cancel</button>
+        <button type="submit" class="px-4 py-2 bg-emerald-600 hover:bg-emerald-500 text-slate-950 text-xs font-bold rounded-lg">Save 128-D Profile</button>
+      </div>
+    </form>
+  </div>
+
+  <!-- NON-BLOCKING ACCESSIBLE TOAST -->
+  <div id="app-toast" role="status" aria-live="polite" class="hidden fixed bottom-20 right-4 z-[60] max-w-sm bg-slate-900/95 border border-cyan-500/60 text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 backdrop-blur-md">
+    <i id="app-toast-icon" class="fa-solid fa-circle-info text-cyan-400 shrink-0" aria-hidden="true"></i>
+    <span id="app-toast-msg"></span>
   </div>
 
   <!-- JAVASCRIPT SIMULATION LOGIC -->
@@ -755,14 +821,64 @@
     let liveDetectedFaces = [];
     let lastAiDetectTime = 0;
     let enrolledFaces = []; // [{ label: 'Abhijeet Dubey', descriptor: Float32Array(128) }]
+    let telemetryPaused = false;
+    let lastFocusedBeforeModal = null;
+    let toastTimer = null;
+
+    function showToast(message, tone = 'info') {
+      const toast = document.getElementById('app-toast');
+      const msgEl = document.getElementById('app-toast-msg');
+      const iconEl = document.getElementById('app-toast-icon');
+      if (!toast || !msgEl || !iconEl) return;
+      msgEl.textContent = message;
+      const toneMap = {
+        success: { border: 'border-emerald-500/60', icon: 'fa-solid fa-circle-check text-emerald-400 shrink-0' },
+        danger: { border: 'border-rose-500/70', icon: 'fa-solid fa-triangle-exclamation text-rose-400 shrink-0' },
+        info: { border: 'border-cyan-500/60', icon: 'fa-solid fa-circle-info text-cyan-400 shrink-0' }
+      };
+      const cfg = toneMap[tone] || toneMap.info;
+      toast.className = `fixed bottom-20 right-4 z-[60] max-w-sm bg-slate-900/95 border ${cfg.border} text-slate-100 px-4 py-3 rounded-xl shadow-2xl text-xs font-medium flex items-center gap-2.5 backdrop-blur-md`;
+      iconEl.className = cfg.icon;
+      toast.classList.remove('hidden');
+      if (toastTimer) clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 4200);
+    }
+
+    function setIconLabel(elId, iconClass, text) {
+      const el = document.getElementById(elId);
+      if (!el) return;
+      const icon = document.createElement('i');
+      icon.className = iconClass;
+      icon.setAttribute('aria-hidden', 'true');
+      el.replaceChildren(icon, document.createTextNode(' ' + text));
+    }
+
+    function saveOperationalState() {
+      try {
+        localStorage.setItem('hawkvzon_fp_state', JSON.stringify({
+          isPpeViolation,
+          isVibrationFault,
+          isEmergencyStopped,
+          currentWorkflowStep,
+          telemetryPaused
+        }));
+      } catch (e) {}
+    }
 
     try {
       const saved = JSON.parse(localStorage.getItem('hawkvzon_enrolled_faces') || '[]');
-      enrolledFaces = saved.map(item => ({
-        label: item.label,
-        descriptor: new Float32Array(item.descriptor)
-      }));
-    } catch (e) {}
+      if (Array.isArray(saved)) {
+        enrolledFaces = saved
+          .filter(item => item && typeof item.label === 'string' && Array.isArray(item.descriptor) && item.descriptor.length === 128)
+          .slice(0, 50)
+          .map(item => ({
+            label: item.label.trim().slice(0, 48),
+            descriptor: new Float32Array(item.descriptor)
+          }));
+      }
+    } catch (e) {
+      enrolledFaces = [];
+    }
 
     async function ensureFaceModelsLoaded() {
       if (faceModelsLoaded || faceModelsLoading || typeof faceapi === 'undefined') return;
@@ -846,27 +962,77 @@
       }
     }
 
-    async function enrollCurrentFace() {
+    function openEnrollModal() {
       if (!useRealWebcam || !faceModelsLoaded) {
-        alert('Start Live Cam and wait for 128-D AI Ready first.');
+        showToast('Start Live Cam and wait for 128-D AI Ready first.', 'info');
         return;
       }
       if (liveDetectedFaces.length === 0) {
-        alert('No face detected in camera right now! Point camera at a face and tap Enroll.');
+        showToast('No face detected right now. Point camera at a face and tap Enroll.', 'info');
         return;
       }
-      const workerName = prompt('Enter Worker Name to enroll 128-D Biometric Vector:', 'Abhijeet Dubey');
-      if (!workerName || !workerName.trim()) return;
-      const cleanName = workerName.trim();
+      lastFocusedBeforeModal = document.activeElement;
+      const modal = document.getElementById('enroll-modal');
+      const input = document.getElementById('enroll-worker-input');
+      modal.classList.remove('hidden');
+      if (input) {
+        input.value = 'Abhijeet Dubey';
+        setTimeout(() => { input.focus(); input.select(); }, 20);
+      }
+    }
+
+    function closeEnrollModal() {
+      document.getElementById('enroll-modal').classList.add('hidden');
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        lastFocusedBeforeModal.focus();
+      }
+    }
+
+    function submitEnrollModal(event) {
+      event.preventDefault();
+      const input = document.getElementById('enroll-worker-input');
+      const cleanName = (input ? input.value : '').replace(/[<>]/g, '').trim().slice(0, 48);
+      if (!cleanName || liveDetectedFaces.length === 0) {
+        closeEnrollModal();
+        return;
+      }
       const target = liveDetectedFaces[0];
       enrolledFaces = enrolledFaces.filter(f => f.label.toLowerCase() !== cleanName.toLowerCase());
+      if (enrolledFaces.length >= 50) {
+        enrolledFaces.shift();
+      }
       enrolledFaces.push({ label: cleanName, descriptor: target.descriptor });
       try {
         localStorage.setItem('hawkvzon_enrolled_faces', JSON.stringify(
           enrolledFaces.map(f => ({ label: f.label, descriptor: Array.from(f.descriptor) }))
         ));
       } catch (e) {}
-      alert(`✅ Enrolled "${cleanName}"! 128-D vector saved on-device.`);
+      closeEnrollModal();
+      showToast(`Enrolled "${cleanName}" (128-D vector saved on-device).`, 'success');
+    }
+
+    function updateTelemetryModeBadge() {
+      const badge = document.getElementById('telemetry-mode-badge');
+      if (!badge) return;
+      if (useRealWebcam) {
+        badge.innerText = 'LIVE CAM AI';
+        badge.className = 'px-2 py-1 bg-emerald-950/80 text-emerald-300 rounded border border-emerald-500/50 font-semibold';
+      } else {
+        badge.innerText = 'SIMULATED TELEMETRY';
+        badge.className = 'px-2 py-1 bg-amber-950/70 text-amber-300 rounded border border-amber-500/40 font-semibold';
+      }
+    }
+
+    function toggleTelemetryPause() {
+      telemetryPaused = !telemetryPaused;
+      const icon = document.getElementById('pause-telemetry-icon');
+      const txt = document.getElementById('pause-telemetry-text');
+      if (icon && txt) {
+        icon.className = telemetryPaused ? 'fa-solid fa-play text-emerald-400' : 'fa-solid fa-pause text-cyan-400';
+        txt.innerText = telemetryPaused ? 'Resume' : 'Pause';
+      }
+      saveOperationalState();
+      showToast(telemetryPaused ? 'Feed updates paused.' : 'Feed updates resumed.', 'info');
     }
 
     async function startCameraStream() {
@@ -898,12 +1064,13 @@
         flipBtn.classList.remove('hidden');
         enrollBtn.classList.remove('hidden');
         flipTxt.innerText = cameraFacing === 'environment' ? 'Back' : 'Front';
+        updateTelemetryModeBadge();
         ensureFaceModelsLoaded();
       } catch (err) {
         if (acquiredStream) {
           acquiredStream.getTracks().forEach(t => t.stop());
         }
-        alert('Could not access Camera: ' + err.message + '\nPlease allow camera permission in browser.');
+        showToast('Camera unavailable: ' + err.message + '. Allow camera permission.', 'danger');
       } finally {
         isWebcamPending = false;
         btn.disabled = false;
@@ -927,9 +1094,10 @@
           webcamStream = null;
         }
         txt.innerText = 'Live Cam';
-        btn.className = 'px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 cursor-pointer font-semibold';
+        btn.className = 'px-3 py-1.5 min-h-[38px] bg-cyan-950 hover:bg-cyan-900 text-cyan-300 rounded-lg border border-cyan-500/50 transition flex items-center gap-1.5 font-semibold';
         flipBtn.classList.add('hidden');
         enrollBtn.classList.add('hidden');
+        updateTelemetryModeBadge();
       }
     }
 
@@ -955,6 +1123,11 @@
 
     function renderCCTV() {
       if (!canvas.width) resizeCanvas();
+
+      if (telemetryPaused) {
+        requestAnimationFrame(renderCCTV);
+        return;
+      }
 
       if (useRealWebcam && webcamVideo.readyState >= 2) {
         // Mirror only front camera ('user'); keep back camera ('environment') natural
@@ -1108,22 +1281,22 @@
 
       // Labels
       const fontSize = Math.max(8, Math.round(9.5 * s));
-      ctx.font = `${fontSize}px "JetBrains Mono"`;
+      ctx.font = `${fontSize}px "Fira Code", monospace`;
       ctx.fillStyle = '#ffffff';
       ctx.fillText(name, x, y - Math.round(16 * s));
 
       // PPE Tag Status
       if (hasHelmet) {
-        ctx.fillStyle = '#10b981';
-        ctx.fillText('✓ HELMET [98%]', x, y - Math.round(5 * s));
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('OK: HELMET [98%]', x, y - Math.round(5 * s));
       } else {
         ctx.fillStyle = '#ef4444';
-        ctx.fillText('⚠ NO HELMET', x, y - Math.round(5 * s));
+        ctx.fillText('ALERT: NO HELMET', x, y - Math.round(5 * s));
       }
 
       if (hasVest) {
-        ctx.fillStyle = '#10b981';
-        ctx.fillText('✓ VEST [96%]', x, y + boxH + Math.round(12 * s));
+        ctx.fillStyle = '#22c55e';
+        ctx.fillText('OK: VEST [96%]', x, y + boxH + Math.round(12 * s));
       }
     }
 
@@ -1131,14 +1304,14 @@
 
     // ==================== INTERACTIVE TRIGGER FUNCTIONS ====================
 
-    function triggerPpeViolation() {
+    function triggerPpeViolation(silent = false) {
       isPpeViolation = true;
-      playBeep(980, 0.4);
+      if (!silent) playBeep(980, 0.4);
 
       // Update Card 5
       const cardSafety = document.getElementById('card-safety');
       cardSafety.classList.add('siren-active', 'glow-red');
-      document.getElementById('safety-status-text').innerHTML = '<i class="fa-solid fa-triangle-exclamation text-rose-500"></i> HAZARD ACTIVE';
+      setIconLabel('safety-status-text', 'fa-solid fa-triangle-exclamation text-rose-500', 'HAZARD ACTIVE');
       document.getElementById('safety-status-text').className = 'text-lg font-bold text-rose-500 flex items-center gap-1.5 mono mb-1';
       document.getElementById('safety-detail-text').innerText = 'Zone 2: Operator Amit Verma without helmet near Stamping Press #02!';
       document.getElementById('safety-badge').innerText = '1 CRITICAL';
@@ -1150,11 +1323,12 @@
       document.getElementById('emergency-msg').innerText = 'Zone 2: Operator detected without Safety Helmet in high-risk stamping perimeter!';
       document.getElementById('emergency-banner').classList.remove('hidden');
       document.getElementById('cctv-alert-overlay').classList.remove('hidden');
+      saveOperationalState();
     }
 
-    function triggerVibrationAnomaly() {
+    function triggerVibrationAnomaly(silent = false) {
       isVibrationFault = true;
-      playBeep(520, 0.3);
+      if (!silent) playBeep(520, 0.3);
 
       // Card 6
       const cardMaint = document.getElementById('card-maintenance');
@@ -1175,21 +1349,24 @@
       if (!isEmergencyStopped) {
         document.getElementById('machine-summary-text').innerText = '2 / 4 RUNNING';
       }
-      document.getElementById('machine-fault-indicator').innerHTML = '<i class="fa-solid fa-circle-exclamation text-rose-500 text-[10px]"></i> 1 FAULT';
+      setIconLabel('machine-fault-indicator', 'fa-solid fa-circle-exclamation text-rose-500 text-[10px]', '1 FAULT');
       document.getElementById('machine-fault-indicator').className = 'text-rose-400 font-bold flex items-center gap-1';
+      saveOperationalState();
     }
 
-    function triggerEmergencyKillSwitch() {
+    function triggerEmergencyKillSwitch(silent = false) {
       isEmergencyStopped = true;
-      playBeep(440, 0.6);
+      if (!silent) {
+        playBeep(440, 0.6);
+        showToast('EMERGENCY KILL SWITCH ACTIVATED: Line relays severed & incident logged.', 'danger');
+      }
 
-      alert('🔴 EMERGENCY KILL SWITCH ACTIVATED!\n\nAll Line relays severed.\nMachines frozen in fail-safe state.\nHawkVzon cryptographic incident logged to black box.');
-      
       document.body.classList.add('glow-red');
       document.getElementById('machine-summary-text').innerText = 'ALL HALTED';
       document.getElementById('machine-summary-text').className = 'text-2xl font-black text-rose-500 mono mb-1';
       document.getElementById('emergency-banner').classList.remove('hidden');
       document.getElementById('emergency-msg').innerText = 'MANUAL EMERGENCY STOP TRIGGERED: ALL POWER RELAYS DE-ENERGIZED.';
+      saveOperationalState();
     }
 
     function dismissHazard() {
@@ -1205,7 +1382,7 @@
       // Reset Safety Card
       const cardSafety = document.getElementById('card-safety');
       cardSafety.classList.remove('siren-active', 'glow-red');
-      document.getElementById('safety-status-text').innerHTML = '<i class="fa-solid fa-shield-halved"></i> NOMINAL';
+      setIconLabel('safety-status-text', 'fa-solid fa-shield-halved', 'NOMINAL');
       document.getElementById('safety-status-text').className = 'text-lg font-bold text-emerald-400 flex items-center gap-1.5 mono mb-1';
       document.getElementById('safety-detail-text').innerText = 'All zones 100% compliant. Optical perimeter clean.';
       document.getElementById('safety-badge').innerText = '0 Violations';
@@ -1231,12 +1408,14 @@
 
       document.getElementById('machine-summary-text').innerText = '3 / 4 RUNNING';
       document.getElementById('machine-summary-text').className = 'text-2xl font-black text-emerald-400 mono mb-1';
-      document.getElementById('machine-fault-indicator').innerHTML = '<i class="fa-solid fa-circle text-[8px]"></i> 1 Idle (Tooling)';
+      setIconLabel('machine-fault-indicator', 'fa-solid fa-circle text-[8px]', '1 Idle (Tooling)');
       document.getElementById('machine-fault-indicator').className = 'text-amber-400 flex items-center gap-1';
 
       document.getElementById('emergency-banner').classList.add('hidden');
       document.getElementById('cctv-alert-overlay').classList.add('hidden');
       document.body.classList.remove('glow-red');
+      saveOperationalState();
+      showToast('Plant floor state reset to nominal.', 'success');
     }
 
     // ==================== 10-STAGE WORKFLOW ENGINE & AUTO-TOUR ====================
@@ -1311,6 +1490,7 @@
       document.getElementById('wf-detail-title').innerText = stageInfo.title;
       document.getElementById('wf-detail-desc').innerText = stageInfo.desc;
       document.getElementById('wf-detail-badge').innerText = stageInfo.badge;
+      saveOperationalState();
     }
 
     function toggleWorkflowTour() {
@@ -1331,22 +1511,60 @@
       }
     }
 
-    // Modal Handlers
+    // Modal Handlers with Focus Restoration & Escape Support
     function showWhatsappModal() {
-      document.getElementById('whatsapp-modal').classList.remove('hidden');
+      lastFocusedBeforeModal = document.activeElement;
+      const modal = document.getElementById('whatsapp-modal');
+      modal.classList.remove('hidden');
+      const btn = modal.querySelector('button');
+      if (btn) setTimeout(() => btn.focus(), 20);
     }
 
     function closeWhatsappModal() {
       document.getElementById('whatsapp-modal').classList.add('hidden');
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        lastFocusedBeforeModal.focus();
+      }
     }
 
     function showMesModal() {
-      document.getElementById('mes-modal').classList.remove('hidden');
+      lastFocusedBeforeModal = document.activeElement;
+      const modal = document.getElementById('mes-modal');
+      modal.classList.remove('hidden');
+      const btn = modal.querySelector('button');
+      if (btn) setTimeout(() => btn.focus(), 20);
     }
 
     function closeMesModal() {
       document.getElementById('mes-modal').classList.add('hidden');
+      if (lastFocusedBeforeModal && typeof lastFocusedBeforeModal.focus === 'function') {
+        lastFocusedBeforeModal.focus();
+      }
     }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape') {
+        if (!document.getElementById('enroll-modal').classList.contains('hidden')) closeEnrollModal();
+        if (!document.getElementById('whatsapp-modal').classList.contains('hidden')) closeWhatsappModal();
+        if (!document.getElementById('mes-modal').classList.contains('hidden')) closeMesModal();
+      }
+    });
+
+    // Restore Persisted Operational State on Load
+    (function restoreOperationalState() {
+      try {
+        const raw = localStorage.getItem('hawkvzon_fp_state');
+        if (!raw) return;
+        const st = JSON.parse(raw);
+        if (st && typeof st.currentWorkflowStep === 'number' && st.currentWorkflowStep >= 1 && st.currentWorkflowStep <= 10) {
+          setWorkflowStep(st.currentWorkflowStep);
+        }
+        if (st && st.telemetryPaused) toggleTelemetryPause();
+        if (st && st.isPpeViolation) triggerPpeViolation(true);
+        if (st && st.isVibrationFault) triggerVibrationAnomaly(true);
+        if (st && st.isEmergencyStopped) triggerEmergencyKillSwitch(true);
+      } catch (e) {}
+    })();
   </script>
 </body>
 </html>
